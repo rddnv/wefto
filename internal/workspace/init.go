@@ -218,7 +218,11 @@ const initialConfig = "schema_version: 1\ncontext_budget_bytes: 16384\nstack_ove
 
 const initialMemory = "# Project memory\n\nRecord durable decisions, findings, and verification evidence here. Include evidence or a source when available.\n"
 
-const initialAgents = "# Project instructions\n\nRead [README.md](README.md) for setup and project context. Check [.wefto/state.json](.wefto/state.json) for current work and [.wefto/memory.md](.wefto/memory.md) for durable decisions. Preserve existing changes and record what you verified.\n"
+const initialAgents = "# Project instructions\n" +
+	"\n" +
+	"Read [README.md](README.md) for setup. When starting or resuming work, run `wefto resume` from the project root. Use the saved task and next action alongside the user's current request. If the CLI is unavailable, read [.wefto/state.json](.wefto/state.json) and [.wefto/memory.md](.wefto/memory.md).\n" +
+	"\n" +
+	"For work that needs a handoff, start a task with `wefto task start` if there is no active task. Preserve existing changes and record what you verified. Before pausing or handing off an active task, run `wefto checkpoint --next \"what to do next\"` with a concrete next step.\n"
 
 const initialReadme = "# Project\n\nDescribe the project and how to build or test it here. Project state and durable notes live under .wefto/.\n"
 
