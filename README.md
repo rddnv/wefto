@@ -1,4 +1,4 @@
-<img width="1092" height="569" alt="wefto" src="https://github.com/user-attachments/assets/e301a504-a5c5-4d78-b600-23453f8e88cf" />
+<img width="1092" height="363" alt="Frame 225" src="https://github.com/user-attachments/assets/1e2da01f-2432-43e5-9109-32f06634983c" />
 
 # Wefto
 
