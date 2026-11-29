@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+Encoding.default_external = Encoding::UTF_8
+Encoding.default_internal = Encoding::UTF_8
+
 # Read-only acceptance check for Wefto's own engineering foundation.
 require "json"
 require "psych"
@@ -139,13 +142,32 @@ check(state["revision"].is_a?(Integer) && state["revision"].positive?, "Revision
 ids = unique_ids(state["tasks"])
 check(state["active_task"].nil? || ids.include?(state["active_task"]), "Active task")
 check(state["next_batch"].nil? || batches.key?(state["next_batch"]), "Next batch")
-check(state["checkpoint"].nil?, "Foundation uses local Git checkpoints before Batch 05")
+if !state["checkpoint"].nil?
+  cp = state["checkpoint"]
+  fields(cp, "task_id", "state_revision", "captured_at", "git", "inventory", "limitations")
+  check(ids.include?(cp["task_id"]), "Checkpoint task")
+  check(cp["state_revision"].is_a?(Integer) && cp["state_revision"].positive? && cp["state_revision"] <= state["revision"], "Checkpoint revision")
+  Time.iso8601(cp["captured_at"])
+  if !cp["git"].nil?
+    fields(cp["git"], "head", "branch")
+  end
+  seen_cp_paths = {}
+  list(cp["inventory"]).each do |entry|
+    fields(entry, "path", "index_status", "worktree_status", "index_oid", "sha256")
+    path_str = entry["path"]
+    check(nonblank(path_str) && !seen_cp_paths[path_str], "Checkpoint inventory path")
+    seen_cp_paths[path_str] = true
+    check(entry["sha256"].nil? || DIGEST.match?(entry["sha256"]), "Checkpoint inventory digest")
+  end
+  list(cp["limitations"]).each { |lim| check(nonblank(lim), "Checkpoint limitation") }
+end
 state["tasks"].each do |task|
   fields(task, *%w[id batch objective acceptance status completed next_action blockers references evidence])
   batch = task["batch"]
   check(batch.nil? || batches.key?(batch), "Task batch")
   check(nonblank(task["objective"]) && nonblank(task["next_action"]), "Task objective/next action")
   reference(task["acceptance"])
+  check(task["acceptance_sha256"].nil? || DIGEST.match?(task["acceptance_sha256"]), "Task acceptance digest")
   list(task["references"]).each { |ref| reference(ref) }
   completed = list(task["completed"])
   check(completed == completed.uniq && completed.all? { |step| ID.match?(step) }, "Completed steps")
@@ -163,6 +185,8 @@ state["tasks"].each do |task|
     check(%w[passed failed unavailable skipped timed_out].include?(e["outcome"]), "Evidence outcome")
     inputs = list(e["inputs"])
     check(e["outcome"] != "passed" || !inputs.empty?, "Unattributed pass")
+    check(e["input_set_sha256"].nil? || DIGEST.match?(e["input_set_sha256"]), "Evidence input set digest")
+    check(e["index_sha256"].nil? || DIGEST.match?(e["index_sha256"]), "Evidence index digest")
     inputs.each do |input|
       project_file(input.fetch("path"))
       check(DIGEST.match?(input.fetch("sha256")), "Evidence input digest")

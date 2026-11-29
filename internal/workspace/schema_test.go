@@ -20,6 +20,19 @@ func TestBootstrapRecords(t *testing.T) {
 	if _, err := parseManifest(manifest, true); err != nil {
 		t.Fatal(err)
 	}
+	if policies, err := os.ReadFile("../../" + PoliciesPath); err == nil {
+		if _, err := ParsePolicies(policies); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w, err := Open("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	if _, err := w.Doctor(); err != nil {
+		t.Fatalf("self-hosted repository doctor failed: %v", err)
+	}
 }
 
 func TestSchemaRejections(t *testing.T) {
@@ -38,12 +51,12 @@ func TestSchemaRejections(t *testing.T) {
 		{"yaml merge", config + "extra: {<<: {x: y}}\n", configError, ErrInvalid},
 		{"yaml tag", config + "extra: !private text\n", configError, ErrInvalid},
 		{"yaml trailing document", config + "---\n{}\n", configError, ErrInvalid},
-		{"yaml wrong type", strings.Replace(config, "checks: []", "checks: null", 1), configError, ErrInvalid},
+		{"yaml wrong type", strings.Replace(config, "stack_overrides: {}", "stack_overrides: null", 1), configError, ErrInvalid},
 		{"future state", strings.Replace(state, "\"schema_version\": 1", "\"schema_version\": 2", 1), stateError, ErrVersion},
 		{"json nested duplicate", strings.Replace(state, "\"id\": \"foundation\",", "\"id\": \"foundation\", \"id\": \"foundation\",", 1), stateError, ErrInvalid},
 		{"json truncation", state[:len(state)/2], stateError, ErrInvalid},
 		{"json trailing record", state + "{}", stateError, ErrInvalid},
-		{"json nullable missing", strings.Replace(state, "\"checkpoint\": null,", "", 1), stateError, ErrInvalid},
+		{"json nullable missing", `{"schema_version":1,"revision":1,"active_task":null,"tasks":[],"next_batch":null}`, stateError, ErrInvalid},
 		{"json case mismatch", strings.Replace(state, "\"revision\"", "\"Revision\"", 1), stateError, ErrInvalid},
 		{"json null revision", strings.Replace(state, "\"revision\":", "\"revision\":null,\"ignored_revision\":", 1), stateError, ErrInvalid},
 		{"manifest traversal", strings.Replace(manifest, "README.md", "../README.md", 1), manifestError, ErrInvalid},

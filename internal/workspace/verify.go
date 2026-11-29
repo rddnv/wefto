@@ -672,7 +672,11 @@ func (w *Workspace) resolveCheckDir(rel string) (string, error) {
 
 func safeCheckEnv() []string {
 	env := []string{"LC_ALL=C"}
-	for _, key := range []string{"PATH", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "COMSPEC"} {
+	for _, key := range []string{
+		"PATH", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT", "WINDIR", "COMSPEC",
+		"HOME", "USERPROFILE", "LOCALAPPDATA", "XDG_CACHE_HOME",
+		"GOCACHE", "GOMODCACHE", "GOPATH", "GOTOOLCHAIN", "GOPROXY", "CGO_ENABLED",
+	} {
 		if val, ok := os.LookupEnv(key); ok {
 			env = append(env, key+"="+val)
 		}

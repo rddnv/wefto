@@ -134,3 +134,15 @@ Publish a fixture revision, task prompt, reference answer or rubric, starting Gi
 | What does maintenance cost? | Record user interventions, preparation minutes, artifacts changed, authoring effort and reruns for comparable task classes. |
 
 Report raw counts, denominators, distributions and limitations, including incomplete trials. Empirical agent performance is optional and distinct from deterministic software release gates. No measured Wefto effectiveness claim exists at foundation time.
+
+## Self-hosted repository workflow
+
+Wefto's own repository configures argv-only checks in [.wefto/config.yaml](../.wefto/config.yaml) (`foundation`, `go-vet`, `go-test-workspace`, `go-test-all`) and protected-file rules in [.wefto/policies.yaml](../.wefto/policies.yaml). Adopted self-hosted operations on this checkout:
+
+- `wefto doctor` and `wefto status` for read-only health and freshness inspection alongside `ruby tools/check-foundation.rb`.
+- `wefto task start|advance|block|unblock|finish` for revisioned task transitions with pinned `acceptance_sha256` integrity.
+- `wefto checkpoint [--next TEXT]`, `wefto resume`, and `wefto context export` for persisted workspace checkpoints and budgeted handoff packets.
+- `wefto verify --check ID... --allow-run` and `wefto policy evaluate [--allow-run]` for authorized execution and attributable evidence recording.
+- `wefto memory add` and `wefto memory consolidate [--apply]` for durable lessons in [.wefto/memory.md](../.wefto/memory.md).
+
+Local Git commits and `next_batch` updates remain explicit developer-reviewed steps; protected rules in [AGENTS.md](../AGENTS.md) require explicit owner approval before any edit.

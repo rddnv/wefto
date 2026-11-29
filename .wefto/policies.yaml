@@ -1,0 +1,28 @@
+schema_version: 1
+protected_paths:
+  - AGENTS.md
+  - docs/product.md
+  - docs/architecture.md
+  - docs/security.md
+  - docs/decisions.md
+  - docs/roadmap.md
+  - .wefto/config.yaml
+  - .wefto/policies.yaml
+rules:
+  - id: human-authority
+    source: AGENTS.md
+    enforcement: documented_only
+    min_risk: low
+    description: Keep human authority over acceptance criteria, protected rules, external execution, disclosure, publishing, and deployment.
+  - id: foundation-validator
+    source: docs/verification.md
+    enforcement: executable
+    check_id: foundation
+    min_risk: low
+    description: Validate workspace records, roadmap batches, and local Markdown links.
+  - id: go-vet-gate
+    source: docs/verification.md
+    enforcement: executable
+    check_id: go-vet
+    min_risk: medium
+    description: Require clean go vet across all Go packages for code and high-risk changes.

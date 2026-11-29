@@ -1,5 +1,21 @@
 schema_version: 1
 context_budget_bytes: 16384
 stack_overrides: {}
-checks: []
+checks:
+  - id: foundation
+    argv: ["ruby", "tools/check-foundation.rb"]
+    cwd: "."
+    timeout_seconds: 30
+  - id: go-vet
+    argv: ["go", "vet", "./..."]
+    cwd: "."
+    timeout_seconds: 60
+  - id: go-test-workspace
+    argv: ["go", "test", "-count=1", "./internal/workspace"]
+    cwd: "."
+    timeout_seconds: 120
+  - id: go-test-all
+    argv: ["go", "test", "-count=1", "./..."]
+    cwd: "."
+    timeout_seconds: 180
 integrations: []
