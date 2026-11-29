@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"wefto/internal/parallel"
+	"github.com/rddnv/wefto/internal/parallel"
 )
 
 const (

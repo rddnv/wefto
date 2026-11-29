@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func testVerifyAndDoctorCLI(t *testing.T, bin string) {

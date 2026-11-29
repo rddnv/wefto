@@ -13,7 +13,7 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 // TestOfflineMVPAcceptance exercises the complete Batch 08 offline MVP journey

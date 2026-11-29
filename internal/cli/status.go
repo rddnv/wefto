@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 const statusHelpText = "Usage:\n  wefto [--workspace DIR] [--json] status\n\nShow read-only workspace status, active task, revision, and evidence freshness.\n"

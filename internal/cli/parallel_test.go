@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/parallel"
+	"github.com/rddnv/wefto/internal/parallel"
 )
 
 func testParallelCLI(t *testing.T, bin string) {

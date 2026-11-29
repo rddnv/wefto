@@ -1,0 +1,39 @@
+{
+  "conditions": [
+    {
+      "condition": "baseline",
+      "total_trials": 3,
+      "software_passed": 3,
+      "software_failed": 0,
+      "software_incomplete": 0,
+      "scored_trials": 0,
+      "missing_agent_scores": 3,
+      "mean_agent_score": null,
+      "median_agent_score": null
+    },
+    {
+      "condition": "wefto",
+      "total_trials": 3,
+      "software_passed": 3,
+      "software_failed": 0,
+      "software_incomplete": 0,
+      "scored_trials": 0,
+      "missing_agent_scores": 3,
+      "mean_agent_score": null,
+      "median_agent_score": null
+    }
+  ],
+  "disagreements": [
+
+  ],
+  "fixtures": [
+    "synthetic-v1"
+  ],
+  "limitations": [
+    "Condition \"baseline\" has 3 trial(s) without agent scores; denominators exclude missing scores.",
+    "Condition \"wefto\" has 3 trial(s) without agent scores; denominators exclude missing scores.",
+    "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+  ],
+  "schema_version": 1,
+  "total_trials": 6
+}

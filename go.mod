@@ -1,4 +1,4 @@
-module wefto
+module github.com/rddnv/wefto
 
 go 1.24.3
 

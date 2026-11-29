@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"wefto/internal/release"
+	"github.com/rddnv/wefto/internal/release"
 )
 
 const (

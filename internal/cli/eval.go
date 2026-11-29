@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"wefto/internal/eval"
+	"github.com/rddnv/wefto/internal/eval"
 )
 
 const (

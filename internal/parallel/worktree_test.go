@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func runGitFixture(t *testing.T, dir string, args ...string) string {

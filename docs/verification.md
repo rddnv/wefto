@@ -133,7 +133,7 @@ Publish a fixture revision, task prompt, reference answer or rubric, starting Gi
 | Are adoption and updates safe across platforms? | Compare protected file digests and Git state across the fixture matrix before and after each operation. Publish observed failures per OS. |
 | What does maintenance cost? | Record user interventions, preparation minutes, artifacts changed, authoring effort and reruns for comparable task classes. |
 
-Report raw counts, denominators, distributions and limitations, including incomplete trials. Empirical agent performance is optional and distinct from deterministic software release gates. No measured Wefto effectiveness claim exists at foundation time.
+Report raw counts, denominators, distributions and limitations, including incomplete trials. Empirical agent performance is optional and distinct from deterministic software release gates. Reproducible offline software-continuation fixtures and measured context-export byte budgets live in [benchmarks](benchmarks/README.md).
 
 ## Self-hosted repository workflow
 

@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func testTaskAndStatusCLI(t *testing.T, bin string) {

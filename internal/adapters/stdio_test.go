@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func TestServeMCPAndACPStdioProtocol(t *testing.T) {

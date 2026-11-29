@@ -3,7 +3,7 @@ package main
 import (
 	"os"
 
-	"wefto/internal/cli"
+	"github.com/rddnv/wefto/internal/cli"
 )
 
 // version can be set at build time with -ldflags '-X main.version=VERSION'.

@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 const (

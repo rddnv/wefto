@@ -4,18 +4,22 @@ Wefto ships as a single static Go executable (`wefto` on macOS and Linux, `wefto
 
 ## Toolchain and dependency provenance
 
+- **Module path**: `github.com/rddnv/wefto`
 - **Toolchain**: Go `1.24.3` or newer (`GOTOOLCHAIN=local`, `CGO_ENABLED=0`, `-trimpath -buildvcs=false`).
+- **Build & verify commands**:
+  - `wefto release build --version v0.1.0 --out dist/`
+  - `wefto release verify --dir dist/`
 - **Direct module dependencies** (pinned in [go.mod](../go.mod) and [go.sum](../go.sum)):
   - `go.yaml.in/yaml/v3` (strict plain YAML decoding)
   - `golang.org/x/sys` (native OS file/lock/handle primitives)
 
 ## Target matrix
 
-| OS | Architectures | Archive format | Binary name |
-|---|---|---|---|
-| macOS (`darwin`) | `amd64`, `arm64` | `.tar.gz` | `wefto` |
-| Linux (`linux`) | `amd64`, `arm64` | `.tar.gz` | `wefto` |
-| Windows (`windows`) | `amd64`, `arm64` | `.zip` | `wefto.exe` |
+| OS | Architectures | Archive format | Binary name | Native CI qualification |
+|---|---|---|---|---|
+| macOS (`darwin`) | `amd64`, `arm64` | `.tar.gz` | `wefto` | Native `darwin/arm64` (`macos-15`); `darwin/amd64` cross-compiled + smoke-tested via Rosetta |
+| Linux (`linux`) | `amd64`, `arm64` | `.tar.gz` | `wefto` | Native `linux/amd64` (`ubuntu-24.04`); `linux/arm64` cross-compiled only (no native runner configured) |
+| Windows (`windows`) | `amd64`, `arm64` | `.zip` | `wefto.exe` | Native `windows/amd64` (`windows-2025`) and `windows/arm64` (`windows-11-arm`) NTFS |
 
 Each release directory contains the target archives, `SHA256SUMS.txt`, and `release-manifest.json` (`schema_version`, `version`, `go_version`, `license_status`, `publish_authorized`, and per-target archive digest and size).
 

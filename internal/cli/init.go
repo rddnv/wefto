@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 const initHelpText = "Usage:\n  wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...\n\nInitialize an existing directory or adopt a project in place.\nUse --dry-run to preview changes. Optional --compat generates tool pointers (claude, copilot, cursor).\n"

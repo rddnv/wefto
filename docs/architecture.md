@@ -9,8 +9,10 @@ The product is a platform-specific Go executable. Its core is a modular monolith
 | Tasks and memory | State transitions, acceptance references, provenance, revision checks | Storage |
 | Checkpoint and recovery | Inventory, snapshot comparison, discrepancy report | Tasks, filesystem, optional local Git reader |
 | Context and handoff | Selection, budgeting, omission accounting, rendering | Read-only snapshots of tasks, files and recovery evidence |
-| Verification and policy | Check selection, authorization, executed results, evidence and stale detection | Workspace, state writer, bounded process runner |
-| Adapters | Translate supported external operations into core requests | Public application contracts |
+| Verification and policy | Check selection, authorization, executed/skipped results, evidence freshness, protected-file diffs, and review persistence | Workspace, state writer, bounded process runner |
+| Evaluation and release | Deterministic offline trial aggregation and reproducible `CGO_ENABLED=0` release packaging/verification | Public CLI and archive contracts |
+| Parallel isolation | Inert detached Git worktree and non-Git directory scoping with human-reviewed reconciliation | Workspace, optional local Git runner |
+| Adapters | Translate supported external specs and opt-in read-only MCP/ACP stdio JSON-RPC 2.0 sessions into core requests | Public application contracts |
 
 Wire concrete dependencies at the CLI entry point. Storage never invokes an agent. Context selection consumes inert input. Adapters cannot directly rewrite canonical records. Keep network clients outside the offline path. Start with ordinary packages and functions and introduce an interface at an actual substitution or trust boundary.
 

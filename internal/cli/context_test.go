@@ -11,7 +11,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func testContextExportCLI(t *testing.T, bin string) {

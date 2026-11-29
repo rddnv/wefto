@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"wefto/internal/eval"
-	"wefto/internal/release"
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/eval"
+	"github.com/rddnv/wefto/internal/release"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 func testReviewEvalReleaseCLI(t *testing.T, bin string) {

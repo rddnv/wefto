@@ -4,7 +4,7 @@ import (
 	"errors"
 	"io"
 
-	"wefto/internal/adapters"
+	"github.com/rddnv/wefto/internal/adapters"
 )
 
 const (

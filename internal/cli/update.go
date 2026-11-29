@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"wefto/internal/workspace"
+	"github.com/rddnv/wefto/internal/workspace"
 )
 
 const updateHelpText = "Usage:\n  wefto [--workspace DIR] [--json] update [--apply]\n\nPreview bundled template and schema updates offline, or apply them safely with --apply.\n"

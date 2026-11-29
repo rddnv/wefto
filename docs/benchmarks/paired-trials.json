@@ -1,0 +1,74 @@
+[
+  {
+    "id": "bench-t05-baseline",
+    "fixture_version": "synthetic-v1",
+    "condition": "baseline",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  },
+  {
+    "id": "bench-t05-wefto",
+    "fixture_version": "synthetic-v1",
+    "condition": "wefto",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  },
+  {
+    "id": "bench-t06-baseline",
+    "fixture_version": "synthetic-v1",
+    "condition": "baseline",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  },
+  {
+    "id": "bench-t06-wefto",
+    "fixture_version": "synthetic-v1",
+    "condition": "wefto",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  },
+  {
+    "id": "bench-t10-baseline",
+    "fixture_version": "synthetic-v1",
+    "condition": "baseline",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  },
+  {
+    "id": "bench-t10-wefto",
+    "fixture_version": "synthetic-v1",
+    "condition": "wefto",
+    "model": "deterministic-software-only",
+    "budget_bytes": 4096,
+    "software_outcome": "passed",
+    "agent_score": null,
+    "limitations": [
+      "Deterministic software-only fixture run; live multi-model LLM agent trials require separate owner-authorized provider runs."
+    ]
+  }
+]
