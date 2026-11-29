@@ -49,6 +49,22 @@ var secretLinePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`(?i)\bBearer\s+[A-Za-z0-9._~+/=-]{16,}\b`),
 }
 
+// IsSensitivePath reports whether rel targets a credential, key, env, or log
+// file that must never be disclosed by read-only context or protocol adapters.
+func IsSensitivePath(rel string) bool { return isSensitivePath(rel) }
+
+// RedactText masks any line matching secret patterns while preserving normal lines.
+func RedactText(raw string) string {
+	raw = strings.ReplaceAll(raw, "\r\n", "\n")
+	lines := strings.Split(raw, "\n")
+	for i, line := range lines {
+		if matchesSecretLine(line) {
+			lines[i] = "[REDACTED]"
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // ExportContext builds a deterministic, UTF-8 byte-budgeted Markdown handoff
 // packet from canonical workspace state without modifying any files.
 func (w *Workspace) ExportContext(budgetOverride *int) (ContextExportResult, error) {

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 )
 
@@ -29,6 +30,8 @@ Usage:
   wefto [--workspace DIR] [--json] memory <add|consolidate> [OPTIONS]
   wefto [--workspace DIR] [--json] update [--apply]
   wefto [--workspace DIR] [--json] adapter <list|specs>
+  wefto [--workspace DIR] mcp serve
+  wefto [--workspace DIR] acp serve
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -79,7 +82,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter":
+		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter", "mcp", "acp":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -151,6 +154,12 @@ func parse(args []string) (options, string) {
 		case "adapter":
 			opts.command = "adapter"
 			return parseAdapter(opts, args[i+1:])
+		case "mcp":
+			opts.command = "mcp"
+			return parseMCP(opts, args[i+1:])
+		case "acp":
+			opts.command = "acp"
+			return parseACP(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -165,7 +174,29 @@ func parse(args []string) (options, string) {
 
 // Run renders one result and returns the process exit code.
 func Run(args []string, stdout, stderr io.Writer, version string) int {
+	return RunWithInput(args, os.Stdin, stdout, stderr, version)
+}
+
+// RunWithInput executes one CLI invocation with an explicit stdin stream.
+func RunWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer, version string) int {
 	opts, message := parse(args)
+	if message == "" && opts.helpText == "" && (opts.command == "mcp serve" || opts.command == "acp serve") {
+		fail, exit := runProtocolServe(opts, stdin, stdout, stderr, version)
+		if fail == nil {
+			return exit
+		}
+		if opts.json {
+			_ = json.NewEncoder(stdout).Encode(result{
+				SchemaVersion: 1,
+				Command:       opts.command,
+				OK:            false,
+				Error:         fail,
+			})
+		} else {
+			_, _ = fmt.Fprintln(stderr, fail.Message)
+		}
+		return exit
+	}
 	r := result{SchemaVersion: 1, Command: opts.command, OK: message == ""}
 	exit := 0
 	var output string

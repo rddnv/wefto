@@ -180,6 +180,9 @@ func TestExecutable(t *testing.T) {
 	t.Run("review eval release CLI contracts", func(t *testing.T) {
 		testReviewEvalReleaseCLI(t, bin)
 	})
+	t.Run("MCP and ACP stdio protocol CLI contracts", func(t *testing.T) {
+		testProtocolStdioCLI(t, bin)
+	})
 }
 
 type brokenWriter struct{}
