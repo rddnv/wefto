@@ -52,6 +52,10 @@ Run `go test -count=1 -run 'TestContext' -v ./internal/workspace` and `go test -
 
 Run `go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T07, T08 and T13: read-only doctor diagnostics (valid, missing/corrupt schema exit 3, interrupted transaction exit 4, missing optional tool warnings), check plan resolution without execution (exit 4), explicit `--allow-run` execution with stripped environment, bounded output, no implicit shell interpolation, timeouts, unavailable executables, dirty-tree edits during a run, exit 5 for incomplete or empty selections, and stale freshness detection on reread.
 
+## Offline MVP acceptance checks
+
+Run `go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli` alongside `go test -count=1 ./...` to exercise the complete offline MVP journey (T01–T08, T10, T12, T13) across fresh Unicode workspaces, unknown-stack empty-PATH offline execution, read-only/private file preservation during client switches, and self-hosted read-only commands (`wefto status`, `wefto doctor`, `wefto context export`) on this repository. The [Storage acceptance workflow](../.github/workflows/storage.yml) runs the full uncached Go suite (`go test -count=1 -v ./...`) on `windows-2025`, `windows-11-arm`, `macos-15`, and `ubuntu-24.04`; unavailable native Linux or Windows runs remain open release gates until executed on those platforms.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.
