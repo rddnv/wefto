@@ -64,6 +64,10 @@ Run `go test -count=1 -run 'TestPolicy' -v ./internal/workspace` and `go test -c
 
 Run `go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T06 and T08: standard `SKILL.md` frontmatter discovery and budget limits, duplicate skill name conflict handling, malformed YAML frontmatter rejection, symlink refusal, inert bundled-script reporting without execution, quoted untrusted activation, and read-only memory consolidation previews (deduplication, supersession, and conflict proposals preserving all sources).
 
+## Update and migration checks
+
+Run `go test -count=1 -run 'TestUpdate' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T03, T04, T08, T09 and T12: pinned v0-to-v1 migrations preserving user configuration and tasks, clean managed-template updates, user-modified template ownership conflicts preserving edits byte-for-byte, unsupported/mixed schema rejection, unknown-journal conflict refusal, crash injection at every update persistence boundary with verified replay or rollback, and idempotent repeat updates.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

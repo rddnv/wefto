@@ -99,6 +99,10 @@ func (w *Workspace) Apply(operation string, changes []Change) error {
 }
 
 func (w *Workspace) apply(operation string, changes []Change, checkPreserved func() error) error {
+	return w.applyWithManifest(operation, changes, nil, checkPreserved)
+}
+
+func (w *Workspace) applyWithManifest(operation string, changes []Change, customManifest func() (Manifest, Stamp, error), checkPreserved func() error) error {
 	if err := validateIntent(PlanIntent(operation, changes)); err != nil {
 		return err
 	}
@@ -110,8 +114,16 @@ func (w *Workspace) apply(operation string, changes []Change, checkPreserved fun
 	if err := w.requireIdle(); err != nil {
 		return err
 	}
-	manifest, manifestStamp, err := w.writeManifest()
-	bootstrap := errors.Is(err, fs.ErrNotExist)
+	var (
+		manifest      Manifest
+		manifestStamp Stamp
+	)
+	if customManifest != nil {
+		manifest, manifestStamp, err = customManifest()
+	} else {
+		manifest, manifestStamp, err = w.writeManifest()
+	}
+	bootstrap := customManifest == nil && errors.Is(err, fs.ErrNotExist)
 	if err != nil && !bootstrap {
 		return err
 	}
@@ -146,7 +158,7 @@ func (w *Workspace) apply(operation string, changes []Change, checkPreserved fun
 		if err := w.checkTarget(change.Path, bootstrap); err != nil {
 			return err
 		}
-		if err := authorizeChange(manifest, bootstrap, change, data); err != nil {
+		if err := authorizeChange(manifest, bootstrap, customManifest != nil, change, data); err != nil {
 			return err
 		}
 		mode := newFileMode()
@@ -189,7 +201,7 @@ func (w *Workspace) apply(operation string, changes []Change, checkPreserved fun
 	})
 }
 
-func authorizeChange(manifest Manifest, bootstrap bool, change Change, old []byte) error {
+func authorizeChange(manifest Manifest, bootstrap, migrating bool, change Change, old []byte) error {
 	if err := validatePayload(change.Path, change.After); err != nil {
 		return err
 	}
@@ -205,12 +217,12 @@ func authorizeChange(manifest Manifest, bootstrap bool, change Change, old []byt
 			}
 		}
 	}
-	if old != nil {
+	if old != nil && !migrating {
 		if err := validatePayload(change.Path, old); err != nil {
 			return err
 		}
 	}
-	if change.Path == StatePath {
+	if change.Path == StatePath && !migrating {
 		after, _ := parseState(change.After, true)
 		if change.Before.info == nil {
 			if after.Revision != 1 {

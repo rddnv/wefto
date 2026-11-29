@@ -23,6 +23,7 @@ Usage:
   wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
   wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
   wefto [--workspace DIR] [--json] memory consolidate
+  wefto [--workspace DIR] [--json] update [--apply]
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -44,6 +45,7 @@ type options struct {
 	allowRun       bool
 	riskOverride   *string
 	skillName      string
+	applyUpdate    bool
 }
 
 type result struct {
@@ -65,7 +67,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -119,6 +121,9 @@ func parse(args []string) (options, string) {
 		case "memory":
 			opts.command = "memory"
 			return parseMemory(opts, args[i+1:])
+		case "update":
+			opts.command = "update"
+			return parseUpdate(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -179,6 +184,9 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "memory consolidate" {
 		r.Data, output, r.Error, exit = runMemoryConsolidate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "update" {
+		r.Data, output, r.Error, exit = runUpdate(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}
