@@ -4,6 +4,10 @@
 
 From the repository root run `ruby tools/check-foundation.rb` with Ruby's standard library, then `git diff --cached --check` after staging the intended paths. The Ruby check is for development of this repository. Generated projects and the Go CLI have no Ruby dependency. Check the printed counts, inspect `git diff --cached`, and compare the staged names with the assignment before committing. Review semantic consistency, trust boundaries and requirement coverage manually. Read AGENTS.md in a fresh session and follow its links to the active subtask.
 
+## CLI foundation checks
+
+Use Go 1.24.3 or newer. Run `gofmt -l cmd internal` (expect no output), `go test ./...`, `go vet ./...`, and `go build -o /tmp/wefto ./cmd/wefto` with a suitable local temporary output path. The process tests build the actual entry point and exercise it outside a workspace, with invalid configuration and paths containing spaces and Unicode. Cross-build with `CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build -o OUTPUT ./cmd/wefto`. Cross-build evidence establishes compilation only. Native platform behavior is qualified in Batch 08.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

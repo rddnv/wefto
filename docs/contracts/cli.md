@@ -1,10 +1,10 @@
 # CLI contract v1
 
-These contracts describe planned capabilities. Batch 01 implements only dispatch, help and version. The implementing batch must add its behavior tests before advertising a command as available.
+Batch 01 implements dispatch, help and version. The operations table describes capabilities assigned to later batches. Each implementing batch adds behavior tests before advertising its command.
 
 ## Invocation and output
 
-`wefto [--workspace DIR] [--json] COMMAND [OPTIONS]`. Global flags precede the command. The default directory is the current working directory. For existing workspaces, walk up to the nearest manifest and stop at the enclosing Git worktree root if present. An explicit directory selects that root exactly. For init, use the selected directory itself. Never silently initialize a missing workspace. Paths with spaces and Unicode are single argv elements. Unknown flags, repeated scalar flags, missing values, extra operands, and mutually exclusive forms are usage errors. The CLI never requires interactive input.
+`wefto [--workspace DIR] [--json] COMMAND [OPTIONS]`. Global flags precede the command. In the foundation, `--help` and `--version` are terminal operations and must follow all global options. Only the separated `--workspace DIR` spelling is accepted. Duplicate options are rejected, and help and version are mutually exclusive. JSON error rendering applies once a valid `--json` has been parsed before the error. Unknown commands, including future operations in the table, return usage errors until implemented. The default directory is the current working directory. For existing workspaces, walk up to the nearest manifest and stop at the enclosing Git worktree root if present. An explicit directory selects that root exactly. For init, use the selected directory itself. Never silently initialize a missing workspace. Paths with spaces and Unicode are single argv elements. Unknown flags, repeated scalar flags, missing values, extra operands, and mutually exclusive forms are usage errors. The CLI never requires interactive input.
 
 `wefto --help`, `wefto COMMAND --help`, and `wefto --version` succeed outside a workspace. Bare invocation shows help with exit 0. A development build reports `dev` when no release version was embedded. In JSON mode use command keys `help` or `version` and data fields `text` or `version`. Help lists implemented commands only. Unknown commands return exit 2.
 

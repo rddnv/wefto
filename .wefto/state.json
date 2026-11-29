@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 4,
-  "active_task": "foundation",
+  "revision": 6,
+  "active_task": "cli-foundation",
   "tasks": [
     {
       "id": "foundation",
@@ -122,8 +122,28 @@
           "summary": "Checked requirement coverage, roadmap contracts, ownership, offline handoff, and distinction between current validation and future runtime tests. Located the Batch 01 handoff and proposed license. Staged whitespace check passed on each foundation commit."
         }
       ]
+    },
+    {
+      "id": "cli-foundation",
+      "batch": "01",
+      "objective": "Build the offline CLI entry point with stable help, version, validation and JSON output.",
+      "acceptance": "docs/roadmap.md#batch-01",
+      "status": "in_progress",
+      "completed": [
+        "01.a",
+        "01.b"
+      ],
+      "next_action": "Complete 01.c: run process tests, formatting, vet, build and cross-compilation, record evidence and create the final checkpoint.",
+      "blockers": [],
+      "references": [
+        "docs/contracts/cli.md",
+        "docs/architecture.md",
+        "docs/verification.md",
+        "docs/decisions.md#open-implementation-assumptions"
+      ],
+      "evidence": []
     }
   ],
   "checkpoint": null,
-  "next_batch": "01"
+  "next_batch": null
 }

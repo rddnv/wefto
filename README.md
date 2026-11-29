@@ -6,7 +6,7 @@ Wefto is a local-first development harness for carrying project knowledge and ve
 
 ## Development setup
 
-This repository currently contains the engineering foundation. To work on it, open the checkout with Git and a text editor. Begin at [AGENTS.md](AGENTS.md). The Go executable, installers, and commands described in the specification are planned deliverables.
+The CLI foundation supports help and version output. Build it with Go 1.24.3 or newer using `go build -o wefto ./cmd/wefto` (`wefto.exe` on Windows). Run `./wefto --help` or `./wefto --json --version`. Begin development at [AGENTS.md](AGENTS.md). Workspace commands are assigned to later batches.
 
 Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), or [batch roadmap](docs/roadmap.md) according to your task. The foundation check is documented in [verification](docs/verification.md).
 

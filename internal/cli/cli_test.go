@@ -1,0 +1,152 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"testing"
+)
+
+// Exercise the actual process, including main's exit code and stream wiring.
+func TestExecutable(t *testing.T) {
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := filepath.Join(t.TempDir(), "wefto")
+	if runtime.GOOS == "windows" {
+		bin += ".exe"
+	}
+	build := exec.Command("go", "build", "-o", bin, "./cmd/wefto")
+	build.Dir = root
+	if output, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("build: %v\n%s", err, output)
+	}
+	dir := filepath.Join(t.TempDir(), "project with spaces 世界")
+	if err := os.MkdirAll(filepath.Join(dir, ".wefto"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	// Invalid configuration must remain unread by every foundation operation.
+	config := filepath.Join(dir, ".wefto", "config.yaml")
+	const sentinel = "invalid: [\nPRIVATE_SENTINEL"
+	if err := os.WriteFile(config, []byte(sentinel), 0600); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name, command string
+		args          []string
+		exit          int
+		json          bool
+	}{
+		{name: "bare", command: "help"},
+		{name: "help", command: "help", args: []string{"--help"}},
+		{name: "version", command: "version", args: []string{"--version"}},
+		{name: "json help", command: "help", args: []string{"--json", "--help"}, json: true},
+		{name: "json bare", command: "help", args: []string{"--json"}, json: true},
+		{name: "json version", command: "version", args: []string{"--json", "--version"}, json: true},
+		{name: "workspace", command: "version", args: []string{"--workspace", "missing path 世界", "--json", "--version"}, json: true},
+		{name: "unknown", args: []string{"status"}, exit: 2},
+		{name: "unknown help", args: []string{"status", "--help"}, exit: 2},
+		{name: "json unknown", args: []string{"--json", "SECRET_ARGUMENT"}, exit: 2, json: true},
+		{name: "flag", args: []string{"--unknown"}, exit: 2},
+		{name: "empty operand", args: []string{""}, exit: 2},
+		{name: "missing workspace", args: []string{"--workspace"}, exit: 2},
+		{name: "blank workspace", args: []string{"--workspace", "  "}, exit: 2},
+		{name: "workspace flag value", args: []string{"--workspace", "--version"}, exit: 2},
+		{name: "repeated workspace", args: []string{"--workspace", "a", "--workspace", "b"}, exit: 2},
+		{name: "repeated json", args: []string{"--json", "--json"}, exit: 2, json: true},
+		{name: "repeated help", command: "help", args: []string{"--json", "--help", "--help"}, exit: 2, json: true},
+		{name: "repeated version", command: "version", args: []string{"--json", "--version", "--version"}, exit: 2, json: true},
+		{name: "exclusive", command: "help", args: []string{"--json", "--help", "--version"}, exit: 2, json: true},
+		{name: "late global", command: "version", args: []string{"--json", "--version", "--workspace", "a"}, exit: 2, json: true},
+		{name: "extra operand", command: "version", args: []string{"--json", "--version", "extra"}, exit: 2, json: true},
+		{name: "equals rejected", args: []string{"--workspace=a"}, exit: 2},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cmd := exec.Command(bin, tt.args...)
+			cmd.Dir = dir
+			var stdout, stderr bytes.Buffer
+			cmd.Stdout, cmd.Stderr = &stdout, &stderr
+			err := cmd.Run()
+			exit := 0
+			if err != nil {
+				var failure *exec.ExitError
+				if !errors.As(err, &failure) {
+					t.Fatal(err)
+				}
+				exit = failure.ExitCode()
+			}
+			if exit != tt.exit {
+				t.Fatalf("exit %d, want %d; stderr %s", exit, tt.exit, &stderr)
+			}
+			if strings.Contains(stdout.String()+stderr.String(), "SECRET") {
+				t.Fatal("sensitive argument or file content exposed")
+			}
+			if tt.json {
+				var r result
+				decoder := json.NewDecoder(&stdout)
+				if err := decoder.Decode(&r); err != nil {
+					t.Fatal(err)
+				}
+				var extra any
+				if decoder.Decode(&extra) != io.EOF || stderr.Len() != 0 {
+					t.Fatal("unexpected extra output")
+				}
+				if r.SchemaVersion != 1 || r.Command != tt.command || r.OK != (tt.exit == 0) {
+					t.Fatalf("unexpected envelope: %+v", r)
+				}
+				if tt.exit != 0 {
+					if r.Error == nil || r.Error.Code != "usage_error" || r.Data != nil {
+						t.Fatalf("unexpected failure: %+v", r)
+					}
+				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText) || (tt.command == "version" && r.Data["version"] != "dev") {
+					t.Fatalf("unexpected success: %+v", r)
+				}
+			} else if tt.exit == 0 {
+				want := helpText
+				if tt.command == "version" {
+					want = "wefto dev\n"
+				}
+				if stdout.String() != want || stderr.Len() != 0 {
+					t.Fatal("unexpected success streams")
+				}
+			} else if stdout.Len() != 0 || stderr.Len() == 0 {
+				t.Fatal("unexpected error streams")
+			}
+		})
+	}
+	content, err := os.ReadFile(config)
+	if err != nil || string(content) != sentinel {
+		t.Fatal("configuration changed")
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil || len(entries) != 1 {
+		t.Fatal("invocation created workspace files")
+	}
+}
+
+type brokenWriter struct{}
+
+func (brokenWriter) Write([]byte) (int, error) { return 0, errors.New("closed") }
+
+func TestOutputFailure(t *testing.T) {
+	for _, args := range [][]string{nil, {"--json"}, {"--unknown"}} {
+		if code := Run(args, brokenWriter{}, brokenWriter{}, "dev"); code != 1 {
+			t.Fatalf("output failure exit %d", code)
+		}
+	}
+}
+
+func TestBuildVersion(t *testing.T) {
+	var output bytes.Buffer
+	if Run([]string{"--json", "--version"}, &output, io.Discard, "v0.1.0") != 0 || !strings.Contains(output.String(), `"version":"v0.1.0"`) {
+		t.Fatal("build version was lost")
+	}
+}
