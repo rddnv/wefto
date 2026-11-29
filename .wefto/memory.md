@@ -3,3 +3,5 @@
 Use entries with a claim, classification (verified fact, assumption, or lesson), source, and review trigger. Link to the canonical requirement, decision, or test when one already owns the information.
 
 - **Verified fact · bootstrap.** This checkout began on an unborn `main` branch with no tracked or untracked project files and no configured remote. Source: pre-bootstrap inspection with `git status --porcelain=v1 -b`, `git ls-files`, `ls -la`, and `git remote`. This is historical context for the initial checkpoint.
+
+- **Lesson · macOS Go toolchain.** Go 1.24.3 here reports darwin/amd64. Its child invocation of Apple's Git launcher failed to load an x86_64 libxcrun from the arm64 developer tools. Source: Batch 01 `go build -v -x` diagnostics. Prepending `/Library/Developer/CommandLineTools/usr/bin` to PATH used the actual Git executable and allowed ordinary build, tests and vet with VCS stamping. Review when Go or Command Line Tools changes. This is a local environment workaround.

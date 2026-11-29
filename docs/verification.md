@@ -6,7 +6,7 @@ From the repository root run `ruby tools/check-foundation.rb` with Ruby's standa
 
 ## CLI foundation checks
 
-Use Go 1.24.3 or newer. Run `gofmt -l cmd internal` (expect no output), `go test ./...`, `go vet ./...`, and `go build -o /tmp/wefto ./cmd/wefto` with a suitable local temporary output path. The process tests build the actual entry point and exercise it outside a workspace, with invalid configuration and paths containing spaces and Unicode. Cross-build with `CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build -o OUTPUT ./cmd/wefto`. Cross-build evidence establishes compilation only. Native platform behavior is qualified in Batch 08.
+Use Go 1.24.3 or newer. Run `gofmt -l cmd internal` (expect no output), `go test ./...`, `go vet ./...`, and `go build -o /tmp/wefto ./cmd/wefto` with a suitable local temporary output path. The process tests build the actual entry point and exercise it outside a workspace, with invalid configuration and paths containing spaces and Unicode. Cross-build with `CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build -o OUTPUT ./cmd/wefto`. Cross-build evidence establishes compilation only. Native platform behavior is qualified in Batch 08. If this Mac reports a libxcrun architecture failure during VCS stamping, prepend `/Library/Developer/CommandLineTools/usr/bin` to PATH for the Go commands as recorded in [local engineering memory](../.wefto/memory.md).
 
 ## Check results and evidence
 
