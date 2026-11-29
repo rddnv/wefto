@@ -12,6 +12,26 @@ Use Go 1.24.3 or newer. Run `gofmt -l cmd internal` (expect no output), `go test
 
 Run `gofmt -l cmd internal`, `go test -count=1 ./...`, `go test -race -count=1 ./...` on a host with race support, `go vet ./...`, `go build ./...`, and the foundation check. For T03, T04, T08 and T12 execute `go test -count=1 -v ./internal/workspace` on each target or run a matching compiled test binary from `internal/workspace` with `-test.count=1 -test.v`. Use a temporary directory on the filesystem being qualified. The suite checks malformed and future records, non-cooperating edits, concurrent writers, recovered and conflicting journals, bootstrap no-clobber behavior, redirected paths, preserved permissions and a real subprocess exit. Record platform, filesystem, skipped cases and limits. Report cross-compiled test binaries separately.
 
+### Native Windows acceptance
+
+The [Storage acceptance workflow](../.github/workflows/storage.yml) runs the uncached Go suite on Windows amd64, Windows arm64, macOS arm64 and Linux amd64. It checks that the Go toolchain and target match the runner and checks that Windows fixtures use a fixed NTFS volume. Windows jobs execute the linked-path, locked-destination, concurrent-writer, atomic-replacement, journal replay and rollback, process-exit and file-preservation tests. Linked-path coverage requires permission to create symlinks. A fixture that cannot create a test link fails the job.
+
+After the owner authorizes publishing the workflow to a GitHub repository with Actions enabled, run **Storage acceptance** on the intended revision from the Actions tab or use the pull request run. Record the tested revision, run and job URLs, runner OS and architecture, Go version, NTFS preflight and test results for both Windows jobs. If a hosted runner is unavailable, run the equivalent suite on a native Windows machine or VM of that architecture with Git, native Go 1.24.3 or newer, a fixed NTFS volume for temporary files and permission to create test symlinks. From the checkout, run the following in PowerShell.
+
+```powershell
+git rev-parse HEAD
+[Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+go version
+go env GOHOSTOS GOHOSTARCH GOOS GOARCH
+$drive = [IO.DriveInfo]::new([IO.Path]::GetPathRoot([IO.Path]::GetTempPath()))
+if ($drive.DriveType -ne 'Fixed' -or $drive.DriveFormat -ne 'NTFS') { throw 'Select a fixed NTFS volume for TMP and TEMP.' }
+$drive | Select-Object Name, DriveType, DriveFormat
+go test -count=1 -v ./...
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+```
+
+Record unavailable runners and failed fixtures separately. Close Batch 02 only after the required native Windows tests pass. [GitHub-hosted runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

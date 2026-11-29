@@ -5,7 +5,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 )
 
@@ -86,10 +85,7 @@ func TestLinkedPaths(t *testing.T) {
 	outside := t.TempDir()
 	put(t, outside, "secret", []byte("private"))
 	if err := os.Symlink(outside, filepath.Join(dir, "redirected")); err != nil {
-		if runtime.GOOS == "windows" && errors.Is(err, fs.ErrPermission) {
-			t.Skipf("Windows symlink privilege is unavailable: %v", err)
-		}
-		t.Fatal(err)
+		t.Fatalf("linked-path acceptance requires permission to create a symlink: %v", err)
 	}
 	if err := os.Symlink(filepath.Join(outside, "missing"), filepath.Join(dir, "dangling")); err != nil {
 		t.Fatal(err)
