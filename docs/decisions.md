@@ -29,3 +29,12 @@ Accepted direction comes from the product owner's initialization brief. Specifie
 ## ADR-007
 
 **Version-one wire and persistence defaults · Specified engineering decision.** Context: independent implementations need consistent parsing, conflict behavior and budgets. Alternatives: token counts tied to a provider, implicit overwrites and unversioned output. Selected: versioned JSON, a hard UTF-8 export byte budget, optimistic revision checks plus serialized writers, and journaled multi-file updates. Evidence: these meet R04, R07 and R13 with local primitives. Trade-off: byte counts only approximate model capacity and atomic file operations vary by filesystem. Consequence: qualify native filesystems in acceptance tests, fail closed on unsupported durability semantics, and revisit protocol details with evidence.
+
+## Open implementation assumptions
+
+| Item | Current assumption | Resolution point |
+|---|---|---|
+| Go module identity and toolchain | No public repository owner or import path has been selected. Batch 01 may start with local module path `wefto` and the verified local Go toolchain. | Record the chosen minimum Go version in Batch 01. Confirm public module identity before distribution. |
+| Filesystem support | Local native filesystems are the initial durability target. Shared network mounts and cross-host locking have no qualified guarantee. | Batch 02 qualifies primitives per OS; Batch 11 qualifies migration recovery. |
+| Optional protocol and runtime support | Supported versions and permissions must be established with actual peers. | Batch 12 publishes the tested capability matrix. |
+| Distribution coverage | The three target operating systems are approved. CPU architectures, packaging and signing remain open. | Batch 15 records the support matrix and native evidence before claiming support. |

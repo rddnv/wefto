@@ -1,0 +1,56 @@
+# Verification and evaluation
+
+## Foundation checks
+
+From the repository root run `ruby tools/check-foundation.rb` with Ruby's standard library, then `git diff --cached --check` after staging the intended paths. The Ruby check is for development of this repository. Generated projects and the Go CLI have no Ruby dependency. Check the printed counts, inspect `git diff --cached`, and compare the staged names with the assignment before committing. Review semantic consistency, trust boundaries and requirement coverage manually. Read AGENTS.md in a fresh session and follow its links to the active subtask.
+
+## Check results and evidence
+
+Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.
+
+| Outcome | Condition |
+|---|---|
+| passed | Check ran to completion with its declared success exit, with attributable inputs |
+| failed | Check ran and reported failure |
+| unavailable | Required executable or prerequisite missing |
+| skipped | Check intentionally omitted, filtered or declined |
+| timed_out | Deadline expired before completion |
+
+Report freshness independently as current, stale, unknown or absent. V1 uses exit zero as the success convention for an argv check. An empty, incomplete, failed or stale selected suite cannot satisfy verification. Keep execution evidence for individual checks. A deliberately unselected check is outside the selection. An intentionally skipped selected check counts as incomplete.
+
+For Batch 00 keep evidence small by referencing a committed foundation tree plus digests of representative contract inputs. Identify the scope in the summary. Mutable state cannot contain its own final digest. Check the completed state again after recording evidence and identify the resulting commit in the handoff.
+
+## Reproducible software acceptance fixtures
+
+Use disposable temporary workspaces and synthetic credentials. Pin input bytes, cap resources, fix clocks where needed, capture argv, exit, stdout, stderr, file digests and Git index before and after. Run native filesystem and process tests on macOS, Linux and Windows; label cross-compilation separately. The following are specified future tests.
+
+| ID | Setup and action | Required observable result |
+|---|---|---|
+| T01 | Empty non-Git directory; run init twice, then status from a child | Six baseline files, no external access, identical bytes on second run, nearest workspace found |
+| T02 | Existing mixed or unknown stack with custom README, instructions, staged and untracked files; dry-run then init; apply manual override | User files and index unchanged, collisions explicit, override wins and unknown project remains usable |
+| T03 | Malformed JSON, duplicate YAML keys, future schema and simultaneous writers | Diagnostic identifies cause; invalid inputs survive byte-for-byte; healthy concurrent updates serialize or conflict |
+| T04 | Start a task, record a step and checkpoint; interrupt after each write boundary; reopen in fresh process | Valid old/new record or recoverable journal, actionable next step, original user bytes retained |
+| T05 | Modify staged bytes only, edit an untracked file, delete a saved path, switch HEAD, repeat in detached, unborn and non-Git fixtures | Drift or limited coverage reported for each case, index and worktree preserved |
+| T06 | Export twice at the same small byte budget with Unicode, competing excerpts and a synthetic secret | Identical UTF-8 packet fits budget, preserves objective and next action, flags omissions, excludes secret; impossible minimum returns usage error |
+| T07 | Configure successful, failing, missing, timed-out and skipped checks; modify an input after a successful run | Each outcome distinguishable, stale evidence identifiable, empty suite cannot pass |
+| T08 | Seed sensitive files, unsafe paths and linked parents; submit passive discovery, update and export | No external traversal, command execution, disclosure or silent overwrite |
+| T09 | Preview update with clean template, modified template and interrupted migration; retry | Exact preview, conflict preserves edits, valid retry or recoverable rollback, repeat becomes no-op |
+| T10 | Isolated offline checkout with no provider accounts; switch agents using only the exported packet and referenced files | Software restores recorded fields, supports continuation and preserves verification provenance |
+| T11 | Fixtures with a documented-only rule and an executable policy; introduce a deliberate violation | Correct enforcement label, detected violation, previous evidence stale, human review for weakening |
+| T12 | Invoke built binary on each target with spaces, Unicode, locked files, missing tools and interrupted writes | Contract-consistent paths, exits, safety and recovery on each native OS |
+| T13 | Capture help, version, usage errors, JSON and process streams from the real entry point | Output matches CLI contract; invalid invocation leaves the filesystem unchanged |
+
+## Optional empirical evaluation
+
+Publish a fixture revision, task prompt, reference answer or rubric, starting Git state, allowed tools and budget. Collect baseline runs using the same agent and repository without a Wefto packet, then paired runs with the packet. Counterbalance run order, start fresh sessions and declare repetition count before collecting outcomes. Record model identifier, runtime/provider, inference settings, date, estimator, tool versions, limits and failure conditions. Use different providers/local agents when authorized and report them separately. Keep private reasoning and credentials out of the dataset.
+
+| Question | Measurement |
+|---|---|
+| Can a fresh agent continue after interruption? | Blind reviewer scores objective, correct next step, preserved edits and accepted final result against a prewritten rubric. Record recovery time and repeated work. |
+| Is persistent memory accurate? | Count supported, outdated, contradicted and untraceable claims against labeled facts, including deliberately revised decisions. |
+| Is retrieved context relevant and affordable? | Compare selected passages with a labeled relevant set; report precision, recall, omitted required facts, final bytes and tokens when measured by an identified tokenizer. |
+| Does verification find regressions and policy violations? | Seed known defects and rule breaches; record detections, misses, false positives and stale claims. |
+| Are adoption and updates safe across platforms? | Compare protected file digests and Git state across the fixture matrix before and after each operation. Publish observed failures per OS. |
+| What does maintenance cost? | Record user interventions, preparation minutes, artifacts changed, authoring effort and reruns for comparable task classes. |
+
+Report raw counts, denominators, distributions and limitations, including incomplete trials. Empirical agent performance is optional and distinct from deterministic software release gates. No measured Wefto effectiveness claim exists at foundation time.

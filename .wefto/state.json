@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 2,
+  "revision": 3,
   "active_task": "foundation",
   "tasks": [
     {
@@ -11,12 +11,16 @@
       "status": "in_progress",
       "completed": [
         "00.a",
-        "00.b"
+        "00.b",
+        "00.c"
       ],
-      "next_action": "Write the threat model, verification and evaluation strategy, and batch specifications (00.c).",
+      "next_action": "Verify the complete checkout, exercise negative validation cases, record evidence, and make the closing local commit (00.d).",
       "blockers": [],
       "references": [
-        "AGENTS.md"
+        "AGENTS.md",
+        "docs/roadmap.md#batch-00",
+        "docs/verification.md",
+        "docs/decisions.md#adr-006"
       ],
       "evidence": []
     }
