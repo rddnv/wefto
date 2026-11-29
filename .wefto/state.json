@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 12,
+  "revision": 13,
   "active_task": "workspace-storage",
   "tasks": [
     {
@@ -366,16 +366,18 @@
         "02.a",
         "02.b"
       ],
-      "next_action": "Finish 02.c by running go test -count=1 -v ./internal/workspace on a Windows NTFS workspace with permission to create test symlinks, or run the corresponding compiled test binary from internal/workspace with -test.count=1 -test.v. Investigate any failures, record native evidence, then finish Batch 02 before assigning Batch 03.",
+      "next_action": "Run Storage acceptance on an approved GitHub Actions repository, or run the documented local PowerShell procedure on native Windows amd64 and arm64 NTFS environments. Record exact revisions and test results. Complete 02.c and clear the Batch 03 prerequisite only after the required native results pass.",
       "blockers": [
-        "T12 Windows native locking and replacement tests have not run. The only available Windows VM was suspended and permission to resume it had not been received at this checkpoint."
+        "Native NTFS acceptance remains unavailable. The checkout has no GitHub remote and publishing or pushing the workflow is not authorized. The only local Windows VM is suspended without authorization to resume it."
       ],
       "references": [
         "docs/contracts/workspace.md",
         "docs/security.md",
         "docs/verification.md",
         "docs/roadmap.md#batch-02",
-        "docs/verification.md#workspace-storage-checks"
+        "docs/verification.md#workspace-storage-checks",
+        ".github/workflows/storage.yml",
+        "docs/verification.md#native-windows-acceptance"
       ],
       "evidence": [
         {
@@ -876,6 +878,82 @@
           ],
           "summary": "Three structured files, 14 requirement IDs, 20 principles, 16 batch specifications and 86 local links passed foundation validation, along with whitespace checks before recording state.",
           "exit_code": 0
+        },
+        {
+          "id": "storage-ci-lint",
+          "command": "GOTOOLCHAIN=local go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.11 .github/workflows/storage.yml",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:50:11Z",
+          "head": "8cec87409422ba56300993c00ab0ff304d03152c",
+          "inputs": [
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            }
+          ],
+          "summary": "Static workflow check passed. The matrix uses official hosted runner labels for Windows amd64 and arm64, macOS arm64 and Linux amd64. Workflow execution was not exercised.",
+          "exit_code": 0
+        },
+        {
+          "id": "storage-ci-local-regression",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -v ./... && ruby tools/check-foundation.rb && git diff --check",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:50:11Z",
+          "head": "8cec87409422ba56300993c00ab0ff304d03152c",
+          "inputs": [
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d965bb0e1d397f7a4ef09312677ab0ead4c98e316eff6bb76f41b18ca6669fd3"
+            }
+          ],
+          "summary": "Formatting, uncached Go regressions, foundation validation and whitespace checks passed on macOS with Go 1.24.3 darwin/amd64. The linked-path test passed and now fails when symlink creation is unavailable.",
+          "exit_code": 0
+        },
+        {
+          "id": "storage-ci-native-windows",
+          "command": "Storage acceptance workflow: go test -count=1 -v ./... on windows-2025 and windows-11-arm",
+          "outcome": "unavailable",
+          "tested_at": "2026-11-29T18:50:11Z",
+          "head": "8cec87409422ba56300993c00ab0ff304d03152c",
+          "inputs": [
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            }
+          ],
+          "summary": "No authorized hosted checkout or local native Windows runner. No Windows jobs were started. The workflow checks host and Go architecture, uses a fixed NTFS fixture volume and runs the full test suite without caching."
         }
       ]
     }
