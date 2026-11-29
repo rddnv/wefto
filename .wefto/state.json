@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 20,
-  "active_task": "memory-and-tasks",
+  "revision": 21,
+  "active_task": "checkpoints-and-recovery",
   "tasks": [
     {
       "id": "foundation",
@@ -1479,8 +1479,126 @@
           ]
         }
       ]
+    },
+    {
+      "id": "checkpoints-and-recovery",
+      "batch": "05",
+      "objective": "Recover partial work and identify discrepancies without modifying user changes.",
+      "acceptance": "docs/roadmap.md#batch-05",
+      "status": "complete",
+      "completed": [
+        "05.a",
+        "05.b",
+        "05.c"
+      ],
+      "next_action": "When assigned Batch 06, read its roadmap section, continuity, CLI and security contracts, and begin 06.a with approved candidate discovery, exclusion and deterministic ordering. Use a high-capability context-engineering model with high reasoning effort.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-05",
+        "docs/roadmap.md#batch-06",
+        "docs/contracts/continuity.md",
+        "docs/contracts/workspace.md",
+        "docs/security.md",
+        "docs/contracts/cli.md",
+        "docs/verification.md#checkpoint-and-recovery-checks"
+      ],
+      "evidence": [
+        {
+          "id": "checkpoint-resume-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T19:59:08Z",
+          "head": "8fda9e4df4af2babc9903708324ea98f2353f17a",
+          "inputs": [
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "8bb9e1fcb04224e832ac09655b33d96abfbc77be00c3bc1cfbe5a34efe2053a0"
+            },
+            {
+              "path": "internal/workspace/task.go",
+              "sha256": "585cc642b359084b6ec75b5b0e2df56aec74731678909f7041804d07dd8c0df2"
+            },
+            {
+              "path": "internal/workspace/inventory.go",
+              "sha256": "ad0b714be79c914cbe9799ddef523023576513dd2c5a0e6c8067d4f420714038"
+            },
+            {
+              "path": "internal/workspace/checkpoint.go",
+              "sha256": "296e0ac5102a26003fbbcb96743b100afe648e056e1d4a11c4c139a24c1f19d1"
+            },
+            {
+              "path": "internal/workspace/checkpoint_test.go",
+              "sha256": "821e9450c4ce3540c8df8655bcb60effe68097ab5f4a1c1533930ad1eee21c62"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "6d0b92d17b3745853e45a1c1e558d9840e69c3677b3fc838af14a68f6f0a39c5"
+            },
+            {
+              "path": "internal/cli/status.go",
+              "sha256": "1b965a168a532bb3b16be4965f91ede0be512c506ea40775d9537c3f1f88fa64"
+            },
+            {
+              "path": "internal/cli/checkpoint.go",
+              "sha256": "4ab1ec9c464e3a414f961001a2ca8cfffe6ddf380d9d47258c2f299888e21444"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "e735be4a542784ba3c61138bba610c0293c07527d8cf2e5899d21c5773b9e470"
+            },
+            {
+              "path": "internal/cli/checkpoint_test.go",
+              "sha256": "b9280b37d31f2186d8674cccfe4b2ff4d4fcef0dee95ccd70b5621b162158772"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "6b5ebf6e093107c76805696474c566244f6aba91f8c238c2caa7ca83315d8094"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "856f7605056689467e1ecafac9a643054fc68eceac02666e3f3cfd7929931c51"
+            },
+            {
+              "path": "README.md",
+              "sha256": "b423f4f6961866eb624cb6174d1ff6a36c4dad173b2aa81fad473aa9356178ce"
+            },
+            {
+              "path": ".wefto/memory.md",
+              "sha256": "54f2a69e4916911d56d1164c0affb1dd79b292901938747f3fbac2bec75c88b4"
+            }
+          ],
+          "summary": "All Batch 05 workspace and CLI tests (T04 fault-injected checkpoint persistence, T05 Git/non-Git drift matrix including staged-only edits, untracked/deleted files, renames, HEAD switches, unborn/detached HEAD and unavailable Git, plus T08 hostile Git hook/filter neutralization and sensitive/binary/linked exclusions), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64."
+        },
+        {
+          "id": "checkpoint-native-arm64-and-cross-compile",
+          "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run 'TestCheckpoint|TestResume|TestInventory' -test.v",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T19:59:08Z",
+          "head": "8fda9e4df4af2babc9903708324ea98f2353f17a",
+          "inputs": [
+            {
+              "path": "internal/workspace/inventory.go",
+              "sha256": "ad0b714be79c914cbe9799ddef523023576513dd2c5a0e6c8067d4f420714038"
+            },
+            {
+              "path": "internal/workspace/checkpoint.go",
+              "sha256": "296e0ac5102a26003fbbcb96743b100afe648e056e1d4a11c4c139a24c1f19d1"
+            },
+            {
+              "path": "internal/cli/checkpoint.go",
+              "sha256": "4ab1ec9c464e3a414f961001a2ca8cfffe6ddf380d9d47258c2f299888e21444"
+            }
+          ],
+          "summary": "Native macOS arm64 APFS execution of TestCheckpoint, TestResume and TestInventory suites passed. Cross-compilation passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+          "limitations": [
+            "Native Linux and Windows execution of the Batch 05 checkpoint/resume suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "05"
+  "next_batch": "06"
 }
