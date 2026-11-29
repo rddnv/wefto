@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 24,
-  "active_task": "offline-mvp-acceptance",
+  "revision": 25,
+  "active_task": "policies-and-adaptive-workflows",
   "tasks": [
     {
       "id": "foundation",
@@ -1850,8 +1850,78 @@
           ]
         }
       ]
+    },
+    {
+      "id": "policies-and-adaptive-workflows",
+      "batch": "09",
+      "objective": "Scale engineering process to change risk and surface real policy violations.",
+      "acceptance": "docs/roadmap.md#batch-09",
+      "status": "complete",
+      "completed": [
+        "09.a",
+        "09.b",
+        "09.c"
+      ],
+      "next_action": "When assigned Batch 10, implement Agent Skills metadata discovery, on-demand skill activation, and traceable memory consolidation previews.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-09",
+        "docs/roadmap.md#batch-10",
+        "docs/product.md",
+        "docs/architecture.md",
+        "docs/security.md",
+        "docs/verification.md#policy-and-adaptive-workflow-checks"
+      ],
+      "evidence": [
+        {
+          "id": "policy-evaluation-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestPolicy' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestPolicy",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:27:58Z",
+          "head": "debdced696302b7295908475aa6a7c3ac50c6905",
+          "inputs": [
+            {
+              "path": "internal/workspace/policy.go",
+              "sha256": "c5f2d2a5eb345f60c86a4b71af3b4ef441b77630933e64cce3b6dc3a19ac6807"
+            },
+            {
+              "path": "internal/workspace/policy_test.go",
+              "sha256": "2efd058a2e8f8b189089b388e3d7da70df3e0a2447d46228fdfe0707fa428bec"
+            },
+            {
+              "path": "internal/cli/policy.go",
+              "sha256": "4149deb878731e543eb7b387d3ff2bc5a2b7b16b966de153d8432841313d10a4"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "5616548e29ad4d441bc60da3a585c6e4da03bc4dd20120baa5a095641dcd8dc9"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "eb18831ad66decaa35cc8f48b7b47a2110ce5584ee8b3f60be05a8e0855ec16a"
+            },
+            {
+              "path": "internal/cli/policy_test.go",
+              "sha256": "c2bd928dec3c1bb166056bfc0afd8a905818e951ce037d123b0a0b1bec6bc267"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "cd2df16f4be2570b8eda290733249031423f8e295a08127aa5be5259c51af9f4"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d3b40de2ab82ae3633010c9f447482b6f9862824d91ca9d45f37093ef5b8fb00"
+            }
+          ],
+          "summary": "All Batch 09 workspace and CLI tests (T11, T07: low-risk doc changes, protected migration and edited acceptance criteria elevating to high risk with owner review required even under --risk low, documented_only vs executable rules, missing rule tool reporting, deliberate policy violations, duplicate rule rejection), race detector, vet, build, cross-compilation (darwin/linux/windows amd64/arm64) and native darwin/arm64 execution passed.",
+          "limitations": [
+            "Native Linux and Windows execution of the Batch 09 policy suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "09"
+  "next_batch": "10"
 }
