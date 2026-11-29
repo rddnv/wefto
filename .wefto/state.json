@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 30,
-  "active_task": "isolated-parallel-development",
+  "revision": 31,
+  "active_task": "distribution-and-release",
   "tasks": [
     {
       "id": "foundation",
@@ -2232,8 +2232,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "distribution-and-release",
+      "batch": "15",
+      "objective": "Prepare reproducible native distributions and an authorized release.",
+      "acceptance": "docs/roadmap.md#batch-15",
+      "status": "blocked",
+      "completed": [
+        "15.a",
+        "15.b"
+      ],
+      "next_action": "Await owner approval of the ADR-006 distribution license, authorize pushing main to run .github/workflows/storage.yml on native Linux and Windows runners, and authorize public release publication to complete 15.c.",
+      "blockers": [
+        "Owner license decision pending in docs/decisions.md#adr-006 (Apache 2.0 proposed; no LICENSE file added).",
+        "Native Linux and Windows release-artifact smoke tests and Storage acceptance CI run have not been executed on those platforms.",
+        "Explicit owner authorization is required before tagging, pushing, or publishing public release archives."
+      ],
+      "references": [
+        "docs/roadmap.md#batch-15",
+        "docs/decisions.md#adr-006",
+        "docs/release.md",
+        "docs/product.md",
+        "docs/security.md",
+        "docs/verification.md#distribution-and-release-checks"
+      ],
+      "evidence": [
+        {
+          "id": "release-matrix-and-macos-smoke",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 release.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:54:43Z",
+          "head": "fc95cb50b8f533d03c4e28de76a554756ea742a9",
+          "inputs": [
+            {
+              "path": "internal/release/release.go",
+              "sha256": "fa6f8594f9e3f388f10824e70a7006813f0552038e114997fd445349ff5d9399"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "c95e8825728dc9b731a934cfc95d31c737190595f00465589f89d9ac4ee78f39"
+            },
+            {
+              "path": "docs/release.md",
+              "sha256": "e8649d22671ccf98b2ae8356c00557dacd04c579be9e3b7a5db9d30418b6b73a"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "a96ea4a169bbcbfec31cfbe226cf54841aab97857280f30fc00c51dbdfd70bd5"
+            },
+            {
+              "path": "README.md",
+              "sha256": "5f8f2be1933d7a608590a163e62cd965958ccfd075dd2d3bb5ad29c06f377a34"
+            }
+          ],
+          "summary": "Built deterministic CGO_ENABLED=0 archives for all 6 targets (darwin/linux/windows amd64/arm64), verified SHA256SUMS.txt and release-manifest.json, confirmed tampered-archive rejection, and smoke-tested the extracted macOS binary on both darwin/amd64 and native darwin/arm64 (T09 v0-to-v1 migration, T12 Unicode path, T13 embedded version/JSON, and clean uninstall). Full repository race suite (6 Go packages) and foundation check (99 local links) passed.",
+          "limitations": [
+            "Native Linux and Windows release-artifact smoke tests were not executed locally.",
+            "Distribution license (ADR-006) and public release publication remain pending owner authorization."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "15"
+  "next_batch": null
 }
