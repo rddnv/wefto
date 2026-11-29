@@ -268,3 +268,68 @@ func TestInitRecoveryRefusesRollbackWithoutMetadataIdentity(t *testing.T) {
 		t.Fatalf("rollback removed a file before authenticating the metadata directory: %v", err)
 	}
 }
+
+func TestInitStackBoundsLinksAndNestedWorkspaces(t *testing.T) {
+	outside := t.TempDir()
+	put(t, outside, "go.mod", []byte("module outside\n"))
+	put(t, outside, "Cargo.toml", []byte("[package]\n"))
+	put(t, outside, "ignore", []byte("*.tmp\n"))
+
+	dir := t.TempDir()
+	w := openFixture(t, dir)
+	for _, child := range []string{
+		"app", "nested-wefto/.wefto", "badignore", "good",
+		"d1/d2/d3/d4/d5/d6/d7/d8/d9",
+	} {
+		if err := os.MkdirAll(filepath.Join(dir, filepath.FromSlash(child)), 0700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for path, data := range map[string]string{
+		"go.work":                            "go 1.24\n",
+		"app/package.json":                   `{"packageManager":"yarn@4.1.0"}`,
+		"app/tsconfig.json":                  `{}`,
+		"nested-wefto/pom.xml":               "<project/>",
+		"badignore/Cargo.toml":               "[package]\n",
+		"good/pytest.ini":                    "[pytest]\n",
+		"d1/d2/d3/d4/d5/d6/d7/d8/Makefile":   "all:\n",
+		"d1/d2/d3/d4/d5/d6/d7/d8/d9/Gemfile": "source 'https://example.invalid'\n",
+	} {
+		put(t, dir, path, []byte(data))
+	}
+	if err := os.Symlink(filepath.Join(outside, "go.mod"), filepath.Join(dir, "go.mod")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "ignore"), filepath.Join(dir, "badignore", ".gitignore")); err != nil {
+		t.Fatal(err)
+	}
+
+	r, err := w.Init(true)
+	want := []Finding{
+		{"conventions", "Make", "d1/d2/d3/d4/d5/d6/d7/d8/Makefile"},
+		{"languages", "JavaScript", "app/package.json"},
+		{"languages", "TypeScript", "app/tsconfig.json"},
+		{"packages", "Go workspaces", "go.work"},
+		{"packages", "yarn", "app/package.json"},
+		{"tests", "pytest", "good/pytest.ini"},
+	}
+	if err != nil || !slices.Equal(r.Stack, want) {
+		t.Fatalf("stack bounds/links: got %+v, want %+v, err=%v", r.Stack, want, err)
+	}
+}
+
+func TestInitUnknownStackRemainsUsable(t *testing.T) {
+	dir := t.TempDir()
+	w := openFixture(t, dir)
+	put(t, dir, "notes.txt", []byte("plain project notes\n"))
+	r, err := w.Init(false)
+	if err != nil || r.Stack == nil || len(r.Stack) != 0 || len(r.Created) != 6 {
+		t.Fatalf("unknown stack init: %+v %v", r, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "notes.txt")); err != nil || string(got) != "plain project notes\n" {
+		t.Fatalf("existing user file changed: %q %v", got, err)
+	}
+}

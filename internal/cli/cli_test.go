@@ -135,6 +135,9 @@ func TestExecutable(t *testing.T) {
 	t.Run("init adoption preserves Git index", func(t *testing.T) {
 		testInitAdoption(t, bin)
 	})
+	t.Run("init CLI contracts", func(t *testing.T) {
+		testInitCLIContracts(t, bin)
+	})
 }
 
 type brokenWriter struct{}
