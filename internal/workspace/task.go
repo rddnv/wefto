@@ -1,0 +1,319 @@
+package workspace
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"os/exec"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+var (
+	ErrAcceptance = errors.New("invalid or unreadable acceptance reference")
+	ErrArgument   = errors.New("invalid task argument")
+)
+
+type StatusResult struct {
+	ActiveTask     *string  `json:"active_task"`
+	TaskStatus     *string  `json:"task_status"`
+	Revision       int      `json:"revision"`
+	GitAvailable   bool     `json:"git_available"`
+	Drift          []string `json:"drift"`
+	EvidenceStatus string   `json:"evidence_status"`
+}
+
+// ValidateReference verifies that ref points to a readable, contained UTF-8
+// file inside the workspace and that any optional Markdown heading anchor exists.
+func (w *Workspace) ValidateReference(ref string) error {
+	data, heading, err := w.ReadReference(ref)
+	if err != nil {
+		if errors.Is(err, ErrUnsafePath) {
+			return err
+		}
+		return fmt.Errorf("%w: %v", ErrAcceptance, err)
+	}
+	if !utf8.Valid(data) || len(bytes.TrimSpace(data)) == 0 {
+		return fmt.Errorf("%w: reference target must be non-empty UTF-8", ErrAcceptance)
+	}
+	if heading != "" && !hasHeading(data, heading) {
+		return fmt.Errorf("%w: heading anchor not found", ErrAcceptance)
+	}
+	return nil
+}
+
+func hasHeading(data []byte, target string) bool {
+	inFence := false
+	var fenceChar byte
+	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		trimmed := strings.TrimSpace(line)
+		if len(trimmed) >= 3 && (strings.HasPrefix(trimmed, "```") || strings.HasPrefix(trimmed, "~~~")) {
+			ch := trimmed[0]
+			if !inFence {
+				inFence = true
+				fenceChar = ch
+			} else if ch == fenceChar {
+				inFence = false
+			}
+			continue
+		}
+		if inFence || !strings.HasPrefix(line, "#") {
+			continue
+		}
+		hashes := 0
+		for hashes < len(line) && line[hashes] == '#' {
+			hashes++
+		}
+		if hashes == 0 || hashes > 6 || hashes >= len(line) || line[hashes] != ' ' {
+			continue
+		}
+		title := strings.TrimSpace(line[hashes+1:])
+		if title != "" && headingSlug(title) == target {
+			return true
+		}
+	}
+	return false
+}
+
+func headingSlug(title string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(title) {
+		switch {
+		case unicode.IsLetter(r), unicode.IsDigit(r), r == '_', r == '-':
+			b.WriteRune(r)
+		case r == ' ':
+			b.WriteByte('-')
+		}
+	}
+	return b.String()
+}
+
+// Status returns a read-only summary of the workspace state and evidence freshness.
+func (w *Workspace) Status() (StatusResult, error) {
+	records, err := w.ReadRecords()
+	if err != nil {
+		return StatusResult{}, err
+	}
+	gitPresent, err := existsAt(w.root, ".git")
+	if err != nil {
+		return StatusResult{}, err
+	}
+	gitAvailable := false
+	if gitPresent {
+		if _, err := exec.LookPath("git"); err == nil {
+			gitAvailable = true
+		}
+	}
+	res := StatusResult{
+		ActiveTask:     records.State.ActiveTask,
+		Revision:       records.State.Revision,
+		GitAvailable:   gitAvailable,
+		Drift:          nil,
+		EvidenceStatus: "absent",
+	}
+	if active := findActiveTask(&records.State); active != nil {
+		status := active.Status
+		res.TaskStatus = &status
+		res.EvidenceStatus = w.EvidenceStatus(active)
+	}
+	return res, nil
+}
+
+// EvidenceStatus evaluates recorded passing evidence inputs against current files.
+func (w *Workspace) EvidenceStatus(task *Task) string {
+	if task == nil || len(task.Evidence) == 0 {
+		return "absent"
+	}
+	hasCurrentPass := false
+	hasStalePass := false
+	for _, e := range task.Evidence {
+		if e.Outcome != "passed" || len(e.Inputs) == 0 {
+			continue
+		}
+		allMatch := true
+		anyStale := false
+		for _, input := range e.Inputs {
+			stamp, err := w.Inspect(input.Path)
+			if err != nil {
+				allMatch = false
+				continue
+			}
+			if stamp.info == nil || stamp.SHA256() != input.SHA256 {
+				allMatch = false
+				anyStale = true
+			}
+		}
+		if allMatch {
+			hasCurrentPass = true
+		} else if anyStale {
+			hasStalePass = true
+		}
+	}
+	if hasCurrentPass {
+		return "current"
+	}
+	if hasStalePass {
+		return "stale"
+	}
+	return "unknown"
+}
+
+// StartTask creates and activates a new task after validating its acceptance reference.
+func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, error) {
+	objective = strings.TrimSpace(objective)
+	if !idPattern.MatchString(id) || objective == "" || strings.TrimSpace(acceptance) == "" {
+		return Task{}, 0, fmt.Errorf("%w: invalid task id, objective, or acceptance reference", ErrArgument)
+	}
+	if err := w.ValidateReference(acceptance); err != nil {
+		return Task{}, 0, err
+	}
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return Task{}, 0, err
+	}
+	for _, existing := range state.Tasks {
+		if existing.ID == id {
+			return Task{}, 0, fmt.Errorf("%w: task ID already exists", ErrConflict)
+		}
+	}
+	if active := findActiveTask(&state); active != nil && active.Status != "complete" {
+		return Task{}, 0, fmt.Errorf("%w: an open task is already active", ErrConflict)
+	}
+	task := Task{
+		ID:         id,
+		Batch:      nil,
+		Objective:  objective,
+		Acceptance: acceptance,
+		Status:     "in_progress",
+		Completed:  []string{},
+		NextAction: "Work on " + id + " against " + acceptance,
+		Blockers:   []string{},
+		References: []string{acceptance},
+		Evidence:   []Evidence{},
+	}
+	state.Tasks = append(state.Tasks, task)
+	activeID := id
+	state.ActiveTask = &activeID
+	state.Revision++
+	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+		return Task{}, 0, err
+	}
+	return task, state.Revision, nil
+}
+
+// AdvanceTask appends a completed step and updates the next action.
+// Repeating the exact last step and next action is an idempotent no-op.
+func (w *Workspace) AdvanceTask(step, nextAction string) (Task, int, error) {
+	nextAction = strings.TrimSpace(nextAction)
+	if !idPattern.MatchString(step) || nextAction == "" {
+		return Task{}, 0, fmt.Errorf("%w: invalid step ID or next action", ErrArgument)
+	}
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return Task{}, 0, err
+	}
+	active := findActiveTask(&state)
+	if active == nil || active.Status != "in_progress" {
+		return Task{}, 0, fmt.Errorf("%w: no in-progress active task", ErrConflict)
+	}
+	if slices.Contains(active.Completed, step) {
+		if len(active.Completed) > 0 && active.Completed[len(active.Completed)-1] == step && active.NextAction == nextAction {
+			return *active, state.Revision, nil
+		}
+		return Task{}, 0, fmt.Errorf("%w: incompatible step replay", ErrConflict)
+	}
+	active.Completed = append(active.Completed, step)
+	active.NextAction = nextAction
+	state.Revision++
+	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+		return Task{}, 0, err
+	}
+	return *active, state.Revision, nil
+}
+
+// BlockTask transitions an in-progress active task to blocked with a stated reason.
+func (w *Workspace) BlockTask(reason string) (Task, int, error) {
+	reason = strings.TrimSpace(reason)
+	if reason == "" {
+		return Task{}, 0, fmt.Errorf("%w: blocker reason must be nonblank", ErrArgument)
+	}
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return Task{}, 0, err
+	}
+	active := findActiveTask(&state)
+	if active == nil || active.Status != "in_progress" {
+		return Task{}, 0, fmt.Errorf("%w: only an in-progress active task can be blocked", ErrConflict)
+	}
+	active.Status = "blocked"
+	active.Blockers = append(active.Blockers, reason)
+	state.Revision++
+	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+		return Task{}, 0, err
+	}
+	return *active, state.Revision, nil
+}
+
+// UnblockTask clears blockers on a blocked active task and resumes it with a next action.
+func (w *Workspace) UnblockTask(nextAction string) (Task, int, error) {
+	nextAction = strings.TrimSpace(nextAction)
+	if nextAction == "" {
+		return Task{}, 0, fmt.Errorf("%w: next action must be nonblank", ErrArgument)
+	}
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return Task{}, 0, err
+	}
+	active := findActiveTask(&state)
+	if active == nil || active.Status != "blocked" {
+		return Task{}, 0, fmt.Errorf("%w: no blocked active task to unblock", ErrConflict)
+	}
+	active.Status = "in_progress"
+	active.Blockers = []string{}
+	active.NextAction = nextAction
+	state.Revision++
+	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+		return Task{}, 0, err
+	}
+	return *active, state.Revision, nil
+}
+
+// FinishTask completes an in-progress active task when its acceptance reference
+// is readable, blockers are cleared, and current attributable evidence exists.
+func (w *Workspace) FinishTask() (Task, int, error) {
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return Task{}, 0, err
+	}
+	active := findActiveTask(&state)
+	if active == nil || active.Status != "in_progress" || len(active.Blockers) != 0 {
+		return Task{}, 0, fmt.Errorf("%w: active task cannot be finished in its current state", ErrConflict)
+	}
+	if err := w.ValidateReference(active.Acceptance); err != nil {
+		return Task{}, 0, fmt.Errorf("%w: acceptance reference is unavailable", ErrConflict)
+	}
+	if w.EvidenceStatus(active) != "current" {
+		return Task{}, 0, fmt.Errorf("%w: current attributable passing evidence is required to finish", ErrConflict)
+	}
+	active.Status = "complete"
+	state.Revision++
+	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+		return Task{}, 0, err
+	}
+	return *active, state.Revision, nil
+}
+
+func findActiveTask(state *State) *Task {
+	if state.ActiveTask == nil {
+		return nil
+	}
+	for i := range state.Tasks {
+		if state.Tasks[i].ID == *state.ActiveTask {
+			return &state.Tasks[i]
+		}
+	}
+	return nil
+}

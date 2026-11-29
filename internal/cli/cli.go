@@ -13,6 +13,8 @@ const helpText = `Wefto — Different agents. One continuous thread.
 Usage:
   wefto [--workspace DIR] [--json] [--help | --version]
   wefto [--workspace DIR] [--json] init [--dry-run]
+  wefto [--workspace DIR] [--json] status
+  wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -26,7 +28,8 @@ type options struct {
 	command   string
 	workspace string
 	dryRun    bool
-	initHelp  bool
+	helpText  string
+	task      taskOptions
 }
 
 type result struct {
@@ -48,7 +51,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -72,6 +75,12 @@ func parse(args []string) (options, string) {
 		case "init":
 			opts.command = "init"
 			return parseInit(opts, args[i+1:])
+		case "status":
+			opts.command = "status"
+			return parseStatus(opts, args[i+1:])
+		case "task":
+			opts.command = "task"
+			return parseTask(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -93,12 +102,18 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	if message != "" {
 		exit = 2
 		r.Error = &failure{Code: "usage_error", Message: message}
-	} else if opts.initHelp {
+	} else if opts.helpText != "" {
 		r.Command = "help"
-		r.Data = map[string]any{"text": initHelpText}
-		output = initHelpText
+		r.Data = map[string]any{"text": opts.helpText}
+		output = opts.helpText
 	} else if opts.command == "init" {
 		r.Data, output, r.Error, exit = runInit(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "status" {
+		r.Data, output, r.Error, exit = runStatus(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "task" || strings.HasPrefix(opts.command, "task ") {
+		r.Data, output, r.Error, exit = runTask(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

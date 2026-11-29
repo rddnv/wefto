@@ -17,7 +17,7 @@ func parseInit(opts options, args []string) (options, string) {
 	case len(args) == 1 && args[0] == "--dry-run":
 		opts.dryRun = true
 	case len(args) == 1 && args[0] == "--help":
-		opts.initHelp = true
+		opts.helpText = initHelpText
 	default:
 		return opts, "Invalid init options. Use wefto init --help."
 	}
