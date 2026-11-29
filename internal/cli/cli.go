@@ -15,6 +15,8 @@ Usage:
   wefto [--workspace DIR] [--json] init [--dry-run]
   wefto [--workspace DIR] [--json] status
   wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
+  wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
+  wefto [--workspace DIR] [--json] resume
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -24,12 +26,13 @@ Options:
 `
 
 type options struct {
-	json      bool
-	command   string
-	workspace string
-	dryRun    bool
-	helpText  string
-	task      taskOptions
+	json           bool
+	command        string
+	workspace      string
+	dryRun         bool
+	helpText       string
+	task           taskOptions
+	checkpointNext *string
 }
 
 type result struct {
@@ -51,7 +54,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -81,6 +84,12 @@ func parse(args []string) (options, string) {
 		case "task":
 			opts.command = "task"
 			return parseTask(opts, args[i+1:])
+		case "checkpoint":
+			opts.command = "checkpoint"
+			return parseCheckpoint(opts, args[i+1:])
+		case "resume":
+			opts.command = "resume"
+			return parseResume(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -114,6 +123,12 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "task" || strings.HasPrefix(opts.command, "task ") {
 		r.Data, output, r.Error, exit = runTask(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "checkpoint" {
+		r.Data, output, r.Error, exit = runCheckpoint(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "resume" {
+		r.Data, output, r.Error, exit = runResume(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

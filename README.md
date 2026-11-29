@@ -13,7 +13,7 @@ wefto --workspace /path/to/project init --dry-run
 wefto --workspace /path/to/project init
 ```
 
-Initialization preserves existing project instructions and README files, creates the missing baseline, and reports likely stack components. Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category. Track active work with `wefto status` and `wefto task <start|advance|block|unblock|finish>`. See the [CLI contract](docs/contracts/cli.md#operations).
+Initialization preserves existing project instructions and README files, creates the missing baseline, and reports likely stack components. Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category. Track active work with `wefto status`, `wefto task <start|advance|block|unblock|finish>`, `wefto checkpoint [--next TEXT]`, and `wefto resume`. See the [CLI contract](docs/contracts/cli.md#operations).
 
 Begin Wefto development at [AGENTS.md](AGENTS.md).
 

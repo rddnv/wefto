@@ -1,6 +1,6 @@
 # CLI contract v1
 
-Wefto currently implements help, version, initialization, status and task management. The operations table lists additional commands with their implementation batches.
+Wefto currently implements help, version, initialization, status, task management, checkpoint and resume. The operations table lists additional commands with their implementation batches.
 
 ## Invocation and output
 

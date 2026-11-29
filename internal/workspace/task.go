@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os/exec"
 	"slices"
 	"strings"
 	"unicode"
@@ -103,7 +102,7 @@ func (w *Workspace) Status() (StatusResult, error) {
 	}
 	gitAvailable := false
 	if gitPresent {
-		if _, err := exec.LookPath("git"); err == nil {
+		if _, err := w.findGit(); err == nil {
 			gitAvailable = true
 		}
 	}
@@ -118,6 +117,15 @@ func (w *Workspace) Status() (StatusResult, error) {
 		status := active.Status
 		res.TaskStatus = &status
 		res.EvidenceStatus = w.EvidenceStatus(active)
+		if records.State.Checkpoint != nil && records.State.Checkpoint.TaskID == active.ID {
+			comp, _, err := w.compareCheckpoint(records.State.Checkpoint, active)
+			if err != nil {
+				return StatusResult{}, err
+			}
+			if comp.Status != "unknown" {
+				res.Drift = comp.Paths
+			}
+		}
 	}
 	return res, nil
 }

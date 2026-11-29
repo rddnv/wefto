@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode/utf8"
 )
 
@@ -18,9 +19,11 @@ var ErrNotFound = errors.New("workspace not found")
 
 // Workspace holds an open directory handle for the selected real root.
 type Workspace struct {
-	root  *os.File
-	path  string
-	fault func(string) error // injected only by storage fault tests
+	root      *os.File
+	path      string
+	fault     func(string) error     // injected only by storage fault tests
+	gitLookup func() (string, error) // overridden only by tests simulating missing git
+	now       func() time.Time       // overridden only by deterministic tests
 }
 
 // Open selects exactly this existing directory, including an uninitialized root.

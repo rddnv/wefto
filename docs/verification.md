@@ -40,6 +40,10 @@ Run `go test -count=1 -run TestInit -v ./internal/workspace` for the initializat
 
 Run `go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T01 child-directory status discovery, T03 revision preconditions, T04 task lifecycle transitions (start, advance, idempotent and conflicting replay, block, unblock, evidence-backed finish), acceptance-reference validation, and durable memory lesson round-trips.
 
+## Checkpoint and recovery checks
+
+Run `go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T04, T05 and T08: staged-only edits, untracked files, deletions, renames, HEAD switches, unborn and detached HEAD, non-Git and unavailable-Git fallbacks, hostile Git hook/filter neutralization, concurrent edit detection, fault-injected checkpoint persistence, and byte-for-byte index, refs and working tree preservation across `resume`.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

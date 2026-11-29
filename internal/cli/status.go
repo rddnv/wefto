@@ -55,6 +55,13 @@ func runStatus(opts options) (map[string]any, string, *failure, int) {
 	}
 	fmt.Fprintf(&out, "Revision: %d\n", st.Revision)
 	fmt.Fprintf(&out, "Git available: %t\n", st.GitAvailable)
+	if st.Drift != nil {
+		if len(st.Drift) == 0 {
+			fmt.Fprintln(&out, "Drift: none")
+		} else {
+			fmt.Fprintf(&out, "Drift: %s\n", strings.Join(st.Drift, ", "))
+		}
+	}
 	fmt.Fprintf(&out, "Evidence status: %s\n", st.EvidenceStatus)
 	return data, out.String(), nil, 0
 }
