@@ -72,6 +72,10 @@ Run `go test -count=1 -run 'TestUpdate' -v ./internal/workspace` and `go test -c
 
 Run `go test -count=1 -v ./internal/adapters` and `go test -count=1 -run TestExecutable -v ./internal/cli` to verify the offline core with all adapters disabled, read-only Spec Kit and OpenSpec artifact discovery without upstream mutation, constrained local-CLI packet export, pinned MCP (`2025-03-26`) and ACP (`0.1`) independent peer conformance, protocol version mismatch rejection, and unauthorized mutation denial.
 
+## Evaluation and benchmarking checks
+
+Run `go test -count=1 -v ./internal/eval` to verify deterministic aggregate scoring from raw trial records, separation of software outcomes from agent-performance observations, accurate denominators with missing/incomplete trials, mixed-budget warnings, inter-reviewer disagreement detection, and independent review input validation.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.
