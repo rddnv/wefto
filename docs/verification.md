@@ -80,6 +80,10 @@ Run `go test -count=1 -v ./internal/eval` to verify deterministic aggregate scor
 
 Run `go test -count=1 -v ./internal/parallel` and `go test -race -count=1 ./internal/parallel` to verify disjoint path ownership, separate isolated workspace state and locks, explicit OS isolation disclosure, conflict detection for overlapping edits, out-of-scope edits, stale parent base revisions, crashed worker transactions, and parent dirty-edit preservation across cancellation and reconciliation.
 
+## Distribution and release checks
+
+Run `go test -count=1 -v ./internal/release` to build reproducible versioned release archives across all six OS/architecture targets, verify `SHA256SUMS.txt` and `release-manifest.json`, reject corrupted archives, smoke-test the extracted native binary (`T09` v0-to-v1 migration, `T12` Unicode path, `T13` embedded version/JSON), and confirm clean uninstall without mutating workspace files. See [release guide](release.md).
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

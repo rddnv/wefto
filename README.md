@@ -17,6 +17,6 @@ Initialization preserves existing project instructions and README files, creates
 
 Begin Wefto development at [AGENTS.md](AGENTS.md).
 
-Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), or [batch roadmap](docs/roadmap.md) according to your task. The foundation check is documented in [verification](docs/verification.md).
+Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), [batch roadmap](docs/roadmap.md), or [release guide](docs/release.md) according to your task. The foundation check is documented in [verification](docs/verification.md).
 
 Public open-source distribution is approved. Apache 2.0 awaits the owner's license decision in the [decision records](docs/decisions.md#adr-006).
