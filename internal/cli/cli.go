@@ -18,7 +18,7 @@ Usage:
   wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
   wefto [--workspace DIR] [--json] resume
   wefto [--workspace DIR] [--json] context export [--budget-bytes N]
-  wefto [--workspace DIR] [--json] verify [--check ID]... [--allow-run]
+  wefto [--workspace DIR] [--json] verify [--check ID]... [--skip ID]... [--allow-run]
   wefto [--workspace DIR] [--json] doctor
   wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
   wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
@@ -43,6 +43,7 @@ type options struct {
 	checkpointNext *string
 	budgetBytes    *int
 	checkIDs       []string
+	skipIDs        []string
 	allowRun       bool
 	riskOverride   *string
 	skillName      string

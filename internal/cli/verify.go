@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	verifyHelpText = "Usage:\n  wefto [--workspace DIR] [--json] verify [--check ID]... [--allow-run]\n\nResolve configured checks, inspect the execution plan, or run authorized checks with --allow-run.\n"
+	verifyHelpText = "Usage:\n  wefto [--workspace DIR] [--json] verify [--check ID]... [--skip ID]... [--allow-run]\n\nResolve configured checks, inspect the execution plan, record skipped checks, or run authorized checks with --allow-run.\n"
 	doctorHelpText = "Usage:\n  wefto [--workspace DIR] [--json] doctor\n\nRun read-only diagnostics for workspace discovery, schemas, path safety, transactions, Git, and check tools.\n"
 )
 
@@ -31,6 +31,12 @@ func parseVerify(opts options, args []string) (options, string) {
 			}
 			i++
 			opts.checkIDs = append(opts.checkIDs, args[i])
+		case "--skip":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "--") {
+				return opts, "The skip option requires a check ID."
+			}
+			i++
+			opts.skipIDs = append(opts.skipIDs, args[i])
 		default:
 			return opts, "Invalid verify options. Use wefto verify --help."
 		}
@@ -58,7 +64,7 @@ func runVerify(opts options) (map[string]any, string, *failure, int) {
 	}
 	defer w.Close()
 
-	res, err := w.Verify(opts.checkIDs, opts.allowRun)
+	res, err := w.VerifyWithOptions(opts.checkIDs, opts.skipIDs, opts.allowRun)
 	var out strings.Builder
 
 	if errors.Is(err, workspace.ErrAuthorizationRequired) {

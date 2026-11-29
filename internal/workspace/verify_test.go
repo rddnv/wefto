@@ -210,3 +210,90 @@ integrations: []
 		t.Fatalf("skipped evidence status=%q, want unknown", got)
 	}
 }
+
+func TestVerifyFreshnessMembershipIndexAndSkip(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	runFixtureGit(t, dir, "init", "--template=")
+	w := openFixture(t, dir)
+	if _, err := w.Init(false); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, ".gitignore", []byte("ignored/\n*.tmp\n"))
+	put(t, dir, "spec.md", []byte("# Spec\n"))
+	put(t, dir, "app.txt", []byte("v1\n"))
+
+	yamlCfg := fmt.Sprintf(`schema_version: 1
+context_budget_bytes: 16384
+stack_overrides: {}
+checks:
+  - id: pass-check
+    argv: [%q, "-test.run=^TestVerifyHelperProcess$", "--", "verify-helper", "pass"]
+    cwd: "."
+    timeout_seconds: 10
+  - id: other-check
+    argv: [%q, "-test.run=^TestVerifyHelperProcess$", "--", "verify-helper", "fail"]
+    cwd: "."
+    timeout_seconds: 10
+integrations: []
+`, exe, exe)
+	put(t, dir, ConfigPath, []byte(yamlCfg))
+	runFixtureGit(t, dir, "add", ".")
+	runFixtureGit(t, dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "base")
+
+	if _, _, err := w.StartTask("t-fresh", "Freshness checks", "spec.md"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Passing check captures input_set_sha256 and index_sha256.
+	res, err := w.Verify([]string{"pass-check"}, true)
+	if err != nil || res.EvidenceStatus != "current" || len(res.Checks) != 1 || res.Checks[0].InputSetSHA256 == nil || res.Checks[0].IndexSHA256 == nil {
+		t.Fatalf("initial pass: %+v %v", res, err)
+	}
+
+	// Ignored and sensitive files must NOT trigger false staleness.
+	if err := os.MkdirAll(filepath.Join(dir, "ignored"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "ignored/cache.txt", []byte("ignored\n"))
+	put(t, dir, ".env", []byte("SECRET=1\n"))
+	if st, err := w.Status(); err != nil || st.EvidenceStatus != "current" {
+		t.Fatalf("ignored/sensitive file caused false staleness: %+v %v", st, err)
+	}
+
+	// Adding a new eligible file flips evidence_status to stale!
+	put(t, dir, "new_source.go", []byte("package main\n"))
+	if st, err := w.Status(); err != nil || st.EvidenceStatus != "stale" {
+		t.Fatalf("new eligible file did not trigger staleness: %+v %v", st, err)
+	}
+	if err := os.Remove(filepath.Join(dir, "new_source.go")); err != nil {
+		t.Fatal(err)
+	}
+	if st, err := w.Status(); err != nil || st.EvidenceStatus != "current" {
+		t.Fatalf("removing added file should restore current status: %+v %v", st, err)
+	}
+
+	// Git index-only edit (stage v2, restore worktree to v1) flips evidence_status to stale!
+	put(t, dir, "app.txt", []byte("v2 staged only\n"))
+	runFixtureGit(t, dir, "add", "app.txt")
+	put(t, dir, "app.txt", []byte("v1\n"))
+	if st, err := w.Status(); err != nil || st.EvidenceStatus != "stale" {
+		t.Fatalf("Git index-only edit did not trigger staleness: %+v %v", st, err)
+	}
+	runFixtureGit(t, dir, "add", "app.txt")
+	if st, err := w.Status(); err != nil || st.EvidenceStatus != "current" {
+		t.Fatalf("restoring index should restore current status: %+v %v", st, err)
+	}
+
+	// Explicit --skip recording persists "skipped" without running process and returns ErrVerificationIncomplete.
+	if _, err := w.VerifyWithOptions([]string{"pass-check"}, []string{"pass-check"}, true); !errors.Is(err, ErrArgument) {
+		t.Fatalf("overlapping select and skip should return ErrArgument, got %v", err)
+	}
+	skipRes, err := w.VerifyWithOptions(nil, []string{"other-check"}, false)
+	if !errors.Is(err, ErrVerificationIncomplete) || len(skipRes.Checks) != 1 || skipRes.Checks[0].Outcome != "skipped" || skipRes.EvidenceStatus != "unknown" {
+		t.Fatalf("explicit skip recording: %+v %v", skipRes, err)
+	}
+}

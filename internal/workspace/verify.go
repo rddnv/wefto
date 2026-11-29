@@ -3,6 +3,8 @@ package workspace
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -290,18 +292,52 @@ func (w *Workspace) Doctor() (DoctorResult, error) {
 // bounded output and timeouts, persists attributable evidence to the active
 // task, and computes freshness on reread.
 func (w *Workspace) Verify(selectedIDs []string, allowRun bool) (VerifyResult, error) {
+	return w.VerifyWithOptions(selectedIDs, nil, allowRun)
+}
+
+// VerifyWithOptions extends Verify with explicit skipped check IDs that are
+// persisted as "skipped" evidence without spawning external processes.
+func (w *Workspace) VerifyWithOptions(selectedIDs []string, skippedIDs []string, allowRun bool) (VerifyResult, error) {
 	records, err := w.ReadRecords()
 	if err != nil {
 		return VerifyResult{}, err
 	}
 
-	selected, err := selectChecks(records.Config.Checks, selectedIDs)
+	skipped, err := selectExplicitChecks(records.Config.Checks, skippedIDs)
 	if err != nil {
 		return VerifyResult{}, err
 	}
+	skippedSet := make(map[string]bool, len(skipped))
+	for _, c := range skipped {
+		skippedSet[c.ID] = true
+	}
+
+	var selected []Check
+	switch {
+	case len(selectedIDs) > 0:
+		selected, err = selectExplicitChecks(records.Config.Checks, selectedIDs)
+		if err != nil {
+			return VerifyResult{}, err
+		}
+		for _, c := range selected {
+			if skippedSet[c.ID] {
+				return VerifyResult{}, fmt.Errorf("%w: check ID cannot be both selected and skipped", ErrArgument)
+			}
+		}
+	case len(skipped) > 0:
+		if allowRun {
+			for _, c := range records.Config.Checks {
+				if !skippedSet[c.ID] {
+					selected = append(selected, c)
+				}
+			}
+		}
+	default:
+		selected = slices.Clone(records.Config.Checks)
+	}
 
 	active := findActiveTask(&records.State)
-	if len(selected) == 0 {
+	if len(selected) == 0 && len(skipped) == 0 {
 		return VerifyResult{
 			Checks:         []Evidence{},
 			EvidenceStatus: w.EvidenceStatus(active),
@@ -320,15 +356,15 @@ func (w *Workspace) Verify(selectedIDs []string, allowRun bool) (VerifyResult, e
 		})
 	}
 
-	if !allowRun {
+	if len(selected) > 0 && !allowRun {
 		return VerifyResult{Plan: plan}, ErrAuthorizationRequired
 	}
 	if active == nil {
-		return VerifyResult{}, fmt.Errorf("%w: an active task is required before running checks", ErrConflict)
+		return VerifyResult{}, fmt.Errorf("%w: an active task is required before recording verification evidence", ErrConflict)
 	}
 
-	results := make([]Evidence, 0, len(selected))
-	allPassed := true
+	results := make([]Evidence, 0, len(selected)+len(skipped))
+	allPassed := len(skipped) == 0
 	anyMutatedDuringRun := false
 
 	for i, check := range selected {
@@ -341,8 +377,11 @@ func (w *Workspace) Verify(selectedIDs []string, allowRun bool) (VerifyResult, e
 		}
 		results = append(results, ev)
 	}
+	for _, check := range skipped {
+		results = append(results, w.skippedCheckEvidence(check))
+	}
 
-	// Persist all executed outcomes onto the active task in one revisioned write.
+	// Persist all executed and skipped outcomes onto the active task in one revisioned write.
 	state, stamp, err := w.ReadState()
 	if err != nil {
 		return VerifyResult{Checks: results}, err
@@ -379,9 +418,9 @@ func (w *Workspace) Verify(selectedIDs []string, allowRun bool) (VerifyResult, e
 	return out, nil
 }
 
-func selectChecks(configured []Check, requested []string) ([]Check, error) {
+func selectExplicitChecks(configured []Check, requested []string) ([]Check, error) {
 	if len(requested) == 0 {
-		return slices.Clone(configured), nil
+		return nil, nil
 	}
 	byID := make(map[string]Check, len(configured))
 	for _, c := range configured {
@@ -403,6 +442,22 @@ func selectChecks(configured []Check, requested []string) ([]Check, error) {
 		}
 	}
 	return selected, nil
+}
+
+func (w *Workspace) skippedCheckEvidence(check Check) Evidence {
+	now := time.Now
+	if w.now != nil {
+		now = w.now
+	}
+	return Evidence{
+		ID:          check.ID,
+		Command:     strings.Join(redactArgv(check.Argv), " "),
+		Outcome:     "skipped",
+		TestedAt:    now().UTC().Format(time.RFC3339),
+		Inputs:      []Input{},
+		Summary:     "Check explicitly skipped by caller.",
+		Limitations: []string{"Check was explicitly skipped and did not run."},
+	}
 }
 
 func (w *Workspace) resolveCheckExecutable(arg0 string) (string, error) {
@@ -476,32 +531,36 @@ func (w *Workspace) runSingleCheck(check Check, resolvedExe string) (Evidence, b
 	testedAt := now().UTC().Format(time.RFC3339)
 	displayCmd := strings.Join(redactArgv(check.Argv), " ")
 
-	beforeInputs, beforeLim := w.snapshotVerifyInputs()
+	beforeInputs, beforeSet, beforeIndex, beforeLim := w.snapshotVerifyInputs()
 	if resolvedExe == "" {
 		var lims []string
 		if beforeLim != "" {
 			lims = append(lims, beforeLim)
 		}
 		return Evidence{
-			ID:          check.ID,
-			Command:     displayCmd,
-			Outcome:     "unavailable",
-			TestedAt:    testedAt,
-			Inputs:      beforeInputs,
-			Summary:     "Configured check executable was not found.",
-			Limitations: lims,
+			ID:             check.ID,
+			Command:        displayCmd,
+			Outcome:        "unavailable",
+			TestedAt:       testedAt,
+			Inputs:         beforeInputs,
+			Summary:        "Configured check executable was not found.",
+			Limitations:    lims,
+			InputSetSHA256: &beforeSet,
+			IndexSHA256:    beforeIndex,
 		}, false
 	}
 
 	cwd, err := w.resolveCheckDir(check.CWD)
 	if err != nil {
 		return Evidence{
-			ID:       check.ID,
-			Command:  displayCmd,
-			Outcome:  "unavailable",
-			TestedAt: testedAt,
-			Inputs:   beforeInputs,
-			Summary:  "Configured check working directory is invalid or unavailable.",
+			ID:             check.ID,
+			Command:        displayCmd,
+			Outcome:        "unavailable",
+			TestedAt:       testedAt,
+			Inputs:         beforeInputs,
+			Summary:        "Configured check working directory is invalid or unavailable.",
+			InputSetSHA256: &beforeSet,
+			IndexSHA256:    beforeIndex,
 		}, false
 	}
 
@@ -520,8 +579,8 @@ func (w *Workspace) runSingleCheck(check Check, resolvedExe string) (Evidence, b
 	runErr := cmd.Run()
 	elapsedMS := int(time.Since(start).Milliseconds())
 
-	afterInputs, afterLim := w.snapshotVerifyInputs()
-	mutated := !slices.Equal(beforeInputs, afterInputs)
+	afterInputs, afterSet, afterIndex, afterLim := w.snapshotVerifyInputs()
+	mutated := !slices.Equal(beforeInputs, afterInputs) || beforeSet != afterSet || !samePtr(beforeIndex, afterIndex)
 
 	var limitations []string
 	if beforeLim != "" {
@@ -538,12 +597,14 @@ func (w *Workspace) runSingleCheck(check Check, resolvedExe string) (Evidence, b
 	}
 
 	ev := Evidence{
-		ID:          check.ID,
-		Command:     displayCmd,
-		TestedAt:    testedAt,
-		Inputs:      beforeInputs,
-		DurationMS:  &elapsedMS,
-		Limitations: limitations,
+		ID:             check.ID,
+		Command:        displayCmd,
+		TestedAt:       testedAt,
+		Inputs:         beforeInputs,
+		DurationMS:     &elapsedMS,
+		Limitations:    limitations,
+		InputSetSHA256: &beforeSet,
+		IndexSHA256:    beforeIndex,
 	}
 
 	summary := sanitizeCheckOutput(buf.String())
@@ -619,7 +680,7 @@ func safeCheckEnv() []string {
 	return env
 }
 
-func (w *Workspace) snapshotVerifyInputs() ([]Input, string) {
+func (w *Workspace) snapshotVerifyInputs() ([]Input, string, *string, string) {
 	paths, truncated := w.enumerateVerifyInputPaths()
 	var lim string
 	if truncated {
@@ -631,14 +692,82 @@ func (w *Workspace) snapshotVerifyInputs() ([]Input, string) {
 	}
 	slices.Sort(paths)
 	inputs := make([]Input, 0, len(paths))
+	capturedPaths := make([]string, 0, len(paths))
 	for _, p := range paths {
 		stamp, err := w.Inspect(p)
 		if err != nil || stamp.info == nil {
 			continue
 		}
 		inputs = append(inputs, Input{Path: p, SHA256: stamp.SHA256()})
+		capturedPaths = append(capturedPaths, p)
 	}
-	return inputs, lim
+	inputSetSHA := hashPathSet(capturedPaths)
+	var indexSHA *string
+	if digest, ok := w.currentGitIndexDigest(); ok {
+		indexSHA = &digest
+	}
+	return inputs, inputSetSHA, indexSHA, lim
+}
+
+func (w *Workspace) currentInputSetDigest() string {
+	paths, _ := w.enumerateVerifyInputPaths()
+	if !slices.Contains(paths, ConfigPath) {
+		if stamp, err := w.Inspect(ConfigPath); err == nil && stamp.info != nil {
+			paths = append(paths, ConfigPath)
+		}
+	}
+	slices.Sort(paths)
+	return hashPathSet(paths)
+}
+
+func hashPathSet(paths []string) string {
+	h := sha256.New()
+	for _, p := range paths {
+		h.Write([]byte(p))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func (w *Workspace) currentGitIndexDigest() (string, bool) {
+	gitPresent, err := existsAt(w.root, ".git")
+	if err != nil || !gitPresent {
+		return "", false
+	}
+	gitBin, err := w.findGit()
+	if err != nil {
+		return "", false
+	}
+	baseArgs, err := w.safeGitBaseArgs(gitBin)
+	if err != nil {
+		return "", false
+	}
+	out, err := w.runGit(gitBin, append(slices.Clone(baseArgs), "ls-files", "--stage", "-z")...)
+	if err != nil {
+		return "", false
+	}
+	var records []string
+	for _, rec := range bytes.Split(out, []byte{0}) {
+		if len(rec) == 0 {
+			continue
+		}
+		meta, filePath, ok := bytes.Cut(rec, []byte{'\t'})
+		if !ok {
+			continue
+		}
+		rel := string(filePath)
+		if !isInventoryPath(rel) || isSensitivePath(rel) {
+			continue
+		}
+		records = append(records, string(meta)+"\t"+rel)
+	}
+	slices.Sort(records)
+	h := sha256.New()
+	for _, r := range records {
+		h.Write([]byte(r))
+		h.Write([]byte{0})
+	}
+	return hex.EncodeToString(h.Sum(nil)), true
 }
 
 func (w *Workspace) enumerateVerifyInputPaths() ([]string, bool) {

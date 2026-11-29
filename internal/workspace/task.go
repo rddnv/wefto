@@ -2,6 +2,8 @@ package workspace
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
@@ -11,8 +13,9 @@ import (
 )
 
 var (
-	ErrAcceptance = errors.New("invalid or unreadable acceptance reference")
-	ErrArgument   = errors.New("invalid task argument")
+	ErrAcceptance         = errors.New("invalid or unreadable acceptance reference")
+	ErrArgument           = errors.New("invalid task argument")
+	ErrAcceptanceModified = fmt.Errorf("%w: acceptance criteria changed since task start; owner review required", ErrConflict)
 )
 
 type StatusResult struct {
@@ -27,20 +30,26 @@ type StatusResult struct {
 // ValidateReference verifies that ref points to a readable, contained UTF-8
 // file inside the workspace and that any optional Markdown heading anchor exists.
 func (w *Workspace) ValidateReference(ref string) error {
+	_, err := w.validateAndHashReference(ref)
+	return err
+}
+
+func (w *Workspace) validateAndHashReference(ref string) (string, error) {
 	data, heading, err := w.ReadReference(ref)
 	if err != nil {
 		if errors.Is(err, ErrUnsafePath) {
-			return err
+			return "", err
 		}
-		return fmt.Errorf("%w: %v", ErrAcceptance, err)
+		return "", fmt.Errorf("%w: %v", ErrAcceptance, err)
 	}
 	if !utf8.Valid(data) || len(bytes.TrimSpace(data)) == 0 {
-		return fmt.Errorf("%w: reference target must be non-empty UTF-8", ErrAcceptance)
+		return "", fmt.Errorf("%w: reference target must be non-empty UTF-8", ErrAcceptance)
 	}
 	if heading != "" && !hasHeading(data, heading) {
-		return fmt.Errorf("%w: heading anchor not found", ErrAcceptance)
+		return "", fmt.Errorf("%w: heading anchor not found", ErrAcceptance)
 	}
-	return nil
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:]), nil
 }
 
 func hasHeading(data []byte, target string) bool {
@@ -130,7 +139,8 @@ func (w *Workspace) Status() (StatusResult, error) {
 	return res, nil
 }
 
-// EvidenceStatus evaluates recorded evidence outcomes and input digests against live files.
+// EvidenceStatus evaluates recorded evidence outcomes, input digests, eligible
+// workspace membership, and Git index identity against live files.
 func (w *Workspace) EvidenceStatus(task *Task) string {
 	if task == nil || len(task.Evidence) == 0 {
 		return "absent"
@@ -139,6 +149,31 @@ func (w *Workspace) EvidenceStatus(task *Task) string {
 	hasStale := false
 	hasIncomplete := false
 	hasReadErr := false
+
+	needSet := false
+	needIndex := false
+	for _, e := range task.Evidence {
+		if e.Outcome == "passed" {
+			if e.InputSetSHA256 != nil {
+				needSet = true
+			}
+			if e.IndexSHA256 != nil {
+				needIndex = true
+			}
+		}
+	}
+	var (
+		liveSetDigest   string
+		liveIndexDigest string
+		liveIndexOK     bool
+	)
+	if needSet {
+		liveSetDigest = w.currentInputSetDigest()
+	}
+	if needIndex {
+		liveIndexDigest, liveIndexOK = w.currentGitIndexDigest()
+	}
+
 	for _, e := range task.Evidence {
 		for _, lim := range e.Limitations {
 			if strings.Contains(lim, "changed during check execution") {
@@ -166,6 +201,19 @@ func (w *Workspace) EvidenceStatus(task *Task) string {
 				hasStale = true
 			}
 		}
+		if e.InputSetSHA256 != nil && liveSetDigest != *e.InputSetSHA256 {
+			allMatch = false
+			hasStale = true
+		}
+		if e.IndexSHA256 != nil {
+			if !liveIndexOK {
+				allMatch = false
+				hasReadErr = true
+			} else if liveIndexDigest != *e.IndexSHA256 {
+				allMatch = false
+				hasStale = true
+			}
+		}
 		if allMatch {
 			hasCurrentPass = true
 		}
@@ -185,7 +233,8 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 	if !idPattern.MatchString(id) || objective == "" || strings.TrimSpace(acceptance) == "" {
 		return Task{}, 0, fmt.Errorf("%w: invalid task id, objective, or acceptance reference", ErrArgument)
 	}
-	if err := w.ValidateReference(acceptance); err != nil {
+	acceptanceDigest, err := w.validateAndHashReference(acceptance)
+	if err != nil {
 		return Task{}, 0, err
 	}
 	state, stamp, err := w.ReadState()
@@ -201,16 +250,17 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 		return Task{}, 0, fmt.Errorf("%w: an open task is already active", ErrConflict)
 	}
 	task := Task{
-		ID:         id,
-		Batch:      nil,
-		Objective:  objective,
-		Acceptance: acceptance,
-		Status:     "in_progress",
-		Completed:  []string{},
-		NextAction: "Work on " + id + " against " + acceptance,
-		Blockers:   []string{},
-		References: []string{acceptance},
-		Evidence:   []Evidence{},
+		ID:               id,
+		Batch:            nil,
+		Objective:        objective,
+		Acceptance:       acceptance,
+		AcceptanceSHA256: &acceptanceDigest,
+		Status:           "in_progress",
+		Completed:        []string{},
+		NextAction:       "Work on " + id + " against " + acceptance,
+		Blockers:         []string{},
+		References:       []string{acceptance},
+		Evidence:         []Evidence{},
 	}
 	state.Tasks = append(state.Tasks, task)
 	activeID := id
@@ -300,7 +350,8 @@ func (w *Workspace) UnblockTask(nextAction string) (Task, int, error) {
 }
 
 // FinishTask completes an in-progress active task when its acceptance reference
-// is readable, blockers are cleared, and current attributable evidence exists.
+// is readable and unmodified, blockers are cleared, current attributable
+// evidence exists, and any optional applicable executable policy rules pass.
 func (w *Workspace) FinishTask() (Task, int, error) {
 	state, stamp, err := w.ReadState()
 	if err != nil {
@@ -310,11 +361,18 @@ func (w *Workspace) FinishTask() (Task, int, error) {
 	if active == nil || active.Status != "in_progress" || len(active.Blockers) != 0 {
 		return Task{}, 0, fmt.Errorf("%w: active task cannot be finished in its current state", ErrConflict)
 	}
-	if err := w.ValidateReference(active.Acceptance); err != nil {
+	liveDigest, err := w.validateAndHashReference(active.Acceptance)
+	if err != nil {
 		return Task{}, 0, fmt.Errorf("%w: acceptance reference is unavailable", ErrConflict)
+	}
+	if active.AcceptanceSHA256 != nil && liveDigest != *active.AcceptanceSHA256 {
+		return Task{}, 0, ErrAcceptanceModified
 	}
 	if w.EvidenceStatus(active) != "current" {
 		return Task{}, 0, fmt.Errorf("%w: current attributable passing evidence is required to finish", ErrConflict)
+	}
+	if err := w.checkOptionalPolicyGate(state.Checkpoint, active); err != nil {
+		return Task{}, 0, err
 	}
 	active.Status = "complete"
 	state.Revision++

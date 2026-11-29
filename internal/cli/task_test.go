@@ -171,6 +171,19 @@ func testTaskAndStatusCLI(t *testing.T, bin string) {
 		t.Fatal(err)
 	}
 
+	// Modifying acceptance criteria after task start blocks finish with exit 4.
+	if err := os.WriteFile(filepath.Join(docsDir, "plan.md"), []byte("# Plan\n\n## Acceptance\n\nWeakened.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, exit = execCmd(root, "--json", "task", "finish")
+	if exit != 4 || stderr != "" || !strings.Contains(stdout, `"code":"conflict"`) {
+		t.Fatalf("modified acceptance finish: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	// Restore original acceptance criteria so finish succeeds.
+	if err := os.WriteFile(filepath.Join(docsDir, "plan.md"), []byte("# Plan\n\n## Acceptance\n\nPass.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
 	// Finish now succeeds and status reflects complete + current evidence.
 	stdout, stderr, exit = execCmd(root, "--json", "task", "finish")
 	if exit != 0 || stderr != "" {

@@ -62,16 +62,17 @@ type State struct {
 }
 
 type Task struct {
-	ID         string     `json:"id"`
-	Batch      *string    `json:"batch"`
-	Objective  string     `json:"objective"`
-	Acceptance string     `json:"acceptance"`
-	Status     string     `json:"status"`
-	Completed  []string   `json:"completed"`
-	NextAction string     `json:"next_action"`
-	Blockers   []string   `json:"blockers"`
-	References []string   `json:"references"`
-	Evidence   []Evidence `json:"evidence"`
+	ID               string     `json:"id"`
+	Batch            *string    `json:"batch"`
+	Objective        string     `json:"objective"`
+	Acceptance       string     `json:"acceptance"`
+	AcceptanceSHA256 *string    `json:"acceptance_sha256,omitempty"`
+	Status           string     `json:"status"`
+	Completed        []string   `json:"completed"`
+	NextAction       string     `json:"next_action"`
+	Blockers         []string   `json:"blockers"`
+	References       []string   `json:"references"`
+	Evidence         []Evidence `json:"evidence"`
 }
 
 type Checkpoint struct {
@@ -102,16 +103,18 @@ type Input struct {
 }
 
 type Evidence struct {
-	ID          string   `json:"id"`
-	Command     string   `json:"command"`
-	Outcome     string   `json:"outcome"`
-	TestedAt    string   `json:"tested_at"`
-	Inputs      []Input  `json:"inputs"`
-	Summary     string   `json:"summary"`
-	Head        *string  `json:"head,omitempty"`
-	ExitCode    *int     `json:"exit_code,omitempty"`
-	DurationMS  *int     `json:"duration_ms,omitempty"`
-	Limitations []string `json:"limitations,omitempty"`
+	ID             string   `json:"id"`
+	Command        string   `json:"command"`
+	Outcome        string   `json:"outcome"`
+	TestedAt       string   `json:"tested_at"`
+	Inputs         []Input  `json:"inputs"`
+	Summary        string   `json:"summary"`
+	Head           *string  `json:"head,omitempty"`
+	ExitCode       *int     `json:"exit_code,omitempty"`
+	DurationMS     *int     `json:"duration_ms,omitempty"`
+	Limitations    []string `json:"limitations,omitempty"`
+	InputSetSHA256 *string  `json:"input_set_sha256,omitempty"`
+	IndexSHA256    *string  `json:"index_sha256,omitempty"`
 }
 
 type Manifest struct {
@@ -200,7 +203,8 @@ func parseState(data []byte, strict bool) (State, error) {
 	seen := map[string]bool{}
 	for _, task := range result.Tasks {
 		if !uniqueID(seen, task.ID) || (task.Batch != nil && !idPattern.MatchString(*task.Batch)) ||
-			strings.TrimSpace(task.Objective) == "" || !localReference(task.Acceptance) {
+			strings.TrimSpace(task.Objective) == "" || !localReference(task.Acceptance) ||
+			(task.AcceptanceSHA256 != nil && !shaPattern.MatchString(*task.AcceptanceSHA256)) {
 			return result, invalid("invalid task identity, objective or acceptance reference")
 		}
 		switch task.Status {
@@ -230,7 +234,9 @@ func parseState(data []byte, strict bool) (State, error) {
 		records := map[string]bool{}
 		for _, e := range task.Evidence {
 			if !uniqueID(records, e.ID) || strings.TrimSpace(e.Command) == "" || !utcTimestamp(e.TestedAt) ||
-				(e.DurationMS != nil && *e.DurationMS < 0) {
+				(e.DurationMS != nil && *e.DurationMS < 0) ||
+				(e.InputSetSHA256 != nil && !shaPattern.MatchString(*e.InputSetSHA256)) ||
+				(e.IndexSHA256 != nil && !shaPattern.MatchString(*e.IndexSHA256)) {
 				return result, invalid("invalid evidence identity, command, time or duration")
 			}
 			switch e.Outcome {

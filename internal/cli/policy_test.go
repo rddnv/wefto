@@ -75,4 +75,24 @@ func testPolicyCLI(t *testing.T, bin string) {
 	if _, _, exit := execCmd(root, "--json", "policy", "evaluate", "--risk", "extreme"); exit != 2 {
 		t.Fatalf("invalid risk exit=%d, want 2", exit)
 	}
+
+	// Modifying acceptance file in non-Git workspace surfaces criteria_changed and acceptance_pin diff note.
+	if err := os.WriteFile(filepath.Join(root, "spec.md"), []byte("# Spec\n\nChanged.\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, exit = execCmd(root, "--json", "policy", "evaluate", "--allow-run")
+	if exit != 0 || stderr != "" {
+		t.Fatalf("policy evaluate after criteria change: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	var changedResp struct {
+		OK   bool
+		Data workspace.PolicyEvaluation
+	}
+	if err := json.Unmarshal([]byte(stdout), &changedResp); err != nil || !changedResp.OK || !changedResp.Data.CriteriaChanged || len(changedResp.Data.Diffs) == 0 || changedResp.Data.Diffs[0].BaseSource != "acceptance_pin" {
+		t.Fatalf("expected criteria diff note in JSON: %s %v", stdout, err)
+	}
+	plainOut, plainErr, exit := execCmd(root, "policy", "evaluate", "--allow-run")
+	if exit != 0 || plainErr != "" || !strings.Contains(plainOut, "Diff spec.md (acceptance_pin):") {
+		t.Fatalf("expected diff section in text output: exit=%d stdout=%q stderr=%q", exit, plainOut, plainErr)
+	}
 }

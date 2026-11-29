@@ -197,6 +197,8 @@ func taskFailure(err error) (*failure, int) {
 		return &failure{"usage_error", "Acceptance reference is missing or unreadable."}, 2
 	case errors.Is(err, workspace.ErrArgument):
 		return &failure{"usage_error", "Invalid task argument value."}, 2
+	case errors.Is(err, workspace.ErrAcceptanceModified):
+		return &failure{"conflict", "Acceptance criteria changed since task start. Review the diff with wefto policy evaluate before finishing."}, 4
 	case errors.Is(err, workspace.ErrUnsafePath):
 		return &failure{"conflict", "Path is outside workspace boundaries or uses an unsafe link."}, 4
 	default:

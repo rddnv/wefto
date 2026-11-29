@@ -44,7 +44,7 @@ func TestTaskLifecycleAndReplay(t *testing.T) {
 
 	// Start task.
 	task, rev, err := w.StartTask("task-01", "Implement feature", "docs/spec.md#real-criteria")
-	if err != nil || rev != 2 || task.Status != "in_progress" || task.Acceptance != "docs/spec.md#real-criteria" {
+	if err != nil || rev != 2 || task.Status != "in_progress" || task.Acceptance != "docs/spec.md#real-criteria" || task.AcceptanceSHA256 == nil || len(*task.AcceptanceSHA256) != 64 {
 		t.Fatalf("start task: %+v rev=%d err=%v", task, rev, err)
 	}
 
@@ -134,8 +134,14 @@ func TestTaskLifecycleAndReplay(t *testing.T) {
 		t.Fatalf("finish with stale evidence allowed: %v", err)
 	}
 
-	// Restore tested input; deleting acceptance file still blocks finish.
+	// Restore tested input; modifying acceptance file content blocks finish with ErrAcceptanceModified.
 	put(t, dir, "src/app.txt", []byte("v1\n"))
+	put(t, dir, "docs/spec.md", []byte("# Spec\n\n## Real Criteria\n\nWeakened requirement.\n"))
+	if _, _, err := w.FinishTask(); !errors.Is(err, ErrAcceptanceModified) || !errors.Is(err, ErrConflict) {
+		t.Fatalf("finish with modified acceptance allowed: %v", err)
+	}
+
+	// Deleting acceptance file also blocks finish.
 	if err := os.Remove(filepath.Join(dir, "docs", "spec.md")); err != nil {
 		t.Fatal(err)
 	}
@@ -225,5 +231,55 @@ func TestMemoryRoundTrip(t *testing.T) {
 	repoEntries := ParseMemoryEntries(string(raw))
 	if len(repoEntries) < 3 {
 		t.Fatalf("expected repository memory entries, got %d", len(repoEntries))
+	}
+}
+
+func TestLegacyStateWithoutAcceptanceDigestRemainsCompatible(t *testing.T) {
+	dir := t.TempDir()
+	w := openFixture(t, dir)
+	if _, err := w.Init(false); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "spec.md", []byte("# Spec\n"))
+	put(t, dir, "app.txt", []byte("v1\n"))
+	appStamp, err := w.Inspect("app.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyState := `{
+  "schema_version": 1,
+  "revision": 2,
+  "active_task": "legacy-task",
+  "tasks": [
+    {
+      "id": "legacy-task",
+      "batch": null,
+      "objective": "Legacy task without acceptance_sha256",
+      "acceptance": "spec.md",
+      "status": "in_progress",
+      "completed": [],
+      "next_action": "Finish",
+      "blockers": [],
+      "references": ["spec.md"],
+      "evidence": [
+        {
+          "id": "manual",
+          "command": "go test",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T20:00:00Z",
+          "inputs": [{"path": "app.txt", "sha256": "` + appStamp.SHA256() + `"}],
+          "summary": "passed"
+        }
+      ]
+    }
+  ],
+  "checkpoint": null,
+  "next_batch": null
+}
+`
+	put(t, dir, StatePath, []byte(legacyState))
+	done, rev, err := w.FinishTask()
+	if err != nil || rev != 3 || done.Status != "complete" || done.AcceptanceSHA256 != nil {
+		t.Fatalf("legacy finish failed: %+v rev=%d err=%v", done, rev, err)
 	}
 }

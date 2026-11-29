@@ -88,6 +88,9 @@ func runPolicyEvaluate(opts options) (map[string]any, string, *failure, int) {
 		"evidence_status":       res.EvidenceStatus,
 		"rules":                 res.Rules,
 	}
+	if len(res.Diffs) > 0 {
+		data["diffs"] = res.Diffs
+	}
 	if len(res.Plan) > 0 {
 		data["plan"] = res.Plan
 	}
@@ -97,6 +100,14 @@ func runPolicyEvaluate(opts options) (map[string]any, string, *failure, int) {
 	fmt.Fprintf(&out, "Owner review required: %t\n", res.RequiresOwnerReview)
 	for _, reason := range res.ReviewReasons {
 		fmt.Fprintf(&out, "Review: %s\n", reason)
+	}
+	for _, d := range res.Diffs {
+		fmt.Fprintf(&out, "Diff %s (%s):\n", d.Path, d.BaseSource)
+		if d.Unified != "" {
+			fmt.Fprintf(&out, "%s\n", d.Unified)
+		} else if d.Note != "" {
+			fmt.Fprintf(&out, "  %s\n", d.Note)
+		}
 	}
 	for _, r := range res.Rules {
 		status := "skipped-by-risk"

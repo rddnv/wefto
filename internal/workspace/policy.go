@@ -9,13 +9,25 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"unicode"
 
 	"go.yaml.in/yaml/v3"
 )
 
-const PoliciesPath = ".wefto/policies.yaml"
+const (
+	PoliciesPath          = ".wefto/policies.yaml"
+	maxProtectedDiffBytes = 8 << 10
+)
 
 var ErrPolicyViolation = errors.New("policy violation or incomplete executable rule")
+
+type ProtectedDiff struct {
+	Path       string `json:"path"`
+	BaseSource string `json:"base_source"`
+	Unified    string `json:"unified,omitempty"`
+	Truncated  bool   `json:"truncated,omitempty"`
+	Note       string `json:"note,omitempty"`
+}
 
 type PolicyConfig struct {
 	Version        int          `json:"schema_version"`
@@ -49,6 +61,7 @@ type PolicyEvaluation struct {
 	RiskOverride        *string          `json:"risk_override"`
 	ChangedPaths        []string         `json:"changed_paths"`
 	ProtectedChanges    []string         `json:"protected_changes"`
+	Diffs               []ProtectedDiff  `json:"diffs,omitempty"`
 	CriteriaChanged     bool             `json:"criteria_changed"`
 	RequiresOwnerReview bool             `json:"requires_owner_review"`
 	ReviewReasons       []string         `json:"review_reasons"`
@@ -134,70 +147,18 @@ func (w *Workspace) EvaluatePolicy(riskOverride *string, allowRun bool) (PolicyE
 	}
 
 	active := findActiveTask(&records.State)
-	changedPaths, err := w.collectChangedPaths(records.State.Checkpoint, active)
+	classification, err := w.classifyPolicyChanges(records.State.Checkpoint, active, policy)
 	if err != nil {
 		return PolicyEvaluation{}, err
 	}
 
-	// Build protected path set (defaults + policy config + active task acceptance file).
-	protectedSet := map[string]bool{}
-	for _, p := range defaultProtectedPaths {
-		protectedSet[p] = true
-	}
-	for _, p := range policy.ProtectedPaths {
-		protectedSet[p] = true
-	}
-	acceptanceFile := ""
-	if active != nil {
-		acceptanceFile, _, _ = strings.Cut(active.Acceptance, "#")
-		if acceptanceFile != "" {
-			protectedSet[acceptanceFile] = true
-		}
-	}
-
-	protectedChanges := []string{}
-	criteriaChanged := false
-	hasCodeChange := false
-	hasMigrationChange := false
-	for _, p := range changedPaths {
-		if protectedSet[p] || strings.HasPrefix(p, "docs/contracts/") {
-			protectedChanges = append(protectedChanges, p)
-			if p == acceptanceFile {
-				criteriaChanged = true
-			}
-		}
-		if strings.HasPrefix(p, "migrations/") || strings.Contains(strings.ToLower(p), "migration") {
-			hasMigrationChange = true
-			if !slices.Contains(protectedChanges, p) {
-				protectedChanges = append(protectedChanges, p)
-			}
-		}
-		if !isDocumentationPath(p) {
-			hasCodeChange = true
-		}
-	}
-	slices.Sort(protectedChanges)
-
-	classified := "low"
-	reviewReasons := []string{}
-	switch {
-	case len(protectedChanges) > 0 || hasMigrationChange:
-		classified = "high"
-	case hasCodeChange:
-		classified = "medium"
-	default:
-		classified = "low"
-	}
-
-	requiresOwner := false
-	if criteriaChanged {
-		requiresOwner = true
-		reviewReasons = append(reviewReasons, "Protected acceptance criteria file changed; owner review is required.")
-	}
-	if len(protectedChanges) > 0 {
-		requiresOwner = true
-		reviewReasons = append(reviewReasons, "Protected architecture, policy, contract, or migration files changed; spec and owner review required.")
-	}
+	changedPaths := classification.changedPaths
+	protectedChanges := classification.protectedChanges
+	criteriaChanged := classification.criteriaChanged
+	classified := classification.classifiedRisk
+	reviewReasons := classification.reviewReasons
+	requiresOwner := classification.requiresOwner
+	diffs := w.buildProtectedDiffs(protectedChanges, classification.acceptanceFile, criteriaChanged)
 
 	effective := classified
 	if riskOverride != nil {
@@ -238,6 +199,7 @@ func (w *Workspace) EvaluatePolicy(riskOverride *string, allowRun bool) (PolicyE
 		RiskOverride:        riskOverride,
 		ChangedPaths:        changedPaths,
 		ProtectedChanges:    protectedChanges,
+		Diffs:               diffs,
 		CriteriaChanged:     criteriaChanged,
 		RequiresOwnerReview: requiresOwner,
 		ReviewReasons:       reviewReasons,
@@ -326,6 +288,295 @@ func (w *Workspace) EvaluatePolicy(riskOverride *string, allowRun bool) (PolicyE
 		return eval, ErrPolicyViolation
 	}
 	return eval, nil
+}
+
+type policyClassification struct {
+	changedPaths     []string
+	protectedChanges []string
+	acceptanceFile   string
+	criteriaChanged  bool
+	classifiedRisk   string
+	requiresOwner    bool
+	reviewReasons    []string
+}
+
+func (w *Workspace) classifyPolicyChanges(saved *Checkpoint, active *Task, policy PolicyConfig) (policyClassification, error) {
+	changedPaths, err := w.collectChangedPaths(saved, active)
+	if err != nil {
+		return policyClassification{}, err
+	}
+
+	protectedSet := map[string]bool{}
+	for _, p := range defaultProtectedPaths {
+		protectedSet[p] = true
+	}
+	for _, p := range policy.ProtectedPaths {
+		protectedSet[p] = true
+	}
+	acceptanceFile := ""
+	if active != nil {
+		acceptanceFile, _, _ = strings.Cut(active.Acceptance, "#")
+		if acceptanceFile != "" {
+			protectedSet[acceptanceFile] = true
+		}
+	}
+
+	protectedChanges := []string{}
+	criteriaChanged := false
+	hasCodeChange := false
+	hasMigrationChange := false
+	for _, p := range changedPaths {
+		if protectedSet[p] || strings.HasPrefix(p, "docs/contracts/") {
+			protectedChanges = append(protectedChanges, p)
+			if p == acceptanceFile {
+				criteriaChanged = true
+			}
+		}
+		if strings.HasPrefix(p, "migrations/") || strings.Contains(strings.ToLower(p), "migration") {
+			hasMigrationChange = true
+			if !slices.Contains(protectedChanges, p) {
+				protectedChanges = append(protectedChanges, p)
+			}
+		}
+		if !isDocumentationPath(p) {
+			hasCodeChange = true
+		}
+	}
+
+	// Detect acceptance drift even without Git or after committing via pinned task-start digest.
+	if active != nil && acceptanceFile != "" && active.AcceptanceSHA256 != nil {
+		liveDigest, err := w.validateAndHashReference(active.Acceptance)
+		if err != nil || liveDigest != *active.AcceptanceSHA256 {
+			criteriaChanged = true
+			if !slices.Contains(changedPaths, acceptanceFile) {
+				changedPaths = append(changedPaths, acceptanceFile)
+				slices.Sort(changedPaths)
+			}
+			if !slices.Contains(protectedChanges, acceptanceFile) {
+				protectedChanges = append(protectedChanges, acceptanceFile)
+			}
+		}
+	}
+	slices.Sort(protectedChanges)
+
+	classified := "low"
+	switch {
+	case len(protectedChanges) > 0 || hasMigrationChange:
+		classified = "high"
+	case hasCodeChange:
+		classified = "medium"
+	default:
+		classified = "low"
+	}
+
+	reviewReasons := []string{}
+	requiresOwner := false
+	if criteriaChanged {
+		requiresOwner = true
+		reviewReasons = append(reviewReasons, "Protected acceptance criteria file changed; owner review is required.")
+	}
+	if len(protectedChanges) > 0 {
+		requiresOwner = true
+		reviewReasons = append(reviewReasons, "Protected architecture, policy, contract, or migration files changed; spec and owner review required.")
+	}
+
+	return policyClassification{
+		changedPaths:     changedPaths,
+		protectedChanges: protectedChanges,
+		acceptanceFile:   acceptanceFile,
+		criteriaChanged:  criteriaChanged,
+		classifiedRisk:   classified,
+		requiresOwner:    requiresOwner,
+		reviewReasons:    reviewReasons,
+	}, nil
+}
+
+// checkOptionalPolicyGate enforces applicable executable policy rules during
+// task finish without spawning subprocesses when .wefto/policies.yaml exists.
+func (w *Workspace) checkOptionalPolicyGate(saved *Checkpoint, active *Task) error {
+	raw, err := w.ReadFile(PoliciesPath)
+	if err != nil {
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return err
+	}
+	policy, err := ParsePolicies(raw)
+	if err != nil {
+		return err
+	}
+	cls, err := w.classifyPolicyChanges(saved, active, policy)
+	if err != nil {
+		return err
+	}
+	passedByID := map[string]bool{}
+	for _, ev := range active.Evidence {
+		if ev.Outcome == "passed" {
+			passedByID[ev.ID] = true
+		}
+	}
+	for _, r := range policy.Rules {
+		if r.Enforcement != "executable" || riskRank(cls.classifiedRisk) < riskRank(r.MinRisk) {
+			continue
+		}
+		if !passedByID[r.CheckID] {
+			return fmt.Errorf("%w: applicable executable policy rule %s (%s) lacks current passing evidence", ErrConflict, r.ID, r.CheckID)
+		}
+	}
+	return nil
+}
+
+func (w *Workspace) buildProtectedDiffs(protectedChanges []string, acceptanceFile string, criteriaChanged bool) []ProtectedDiff {
+	if len(protectedChanges) == 0 {
+		return nil
+	}
+	var (
+		gitBin   string
+		baseArgs []string
+		hasHead  bool
+	)
+	if gitPresent, err := existsAt(w.root, ".git"); err == nil && gitPresent {
+		if bin, err := w.findGit(); err == nil {
+			if args, err := w.safeGitBaseArgs(bin); err == nil {
+				if out, err := w.runGit(bin, append(slices.Clone(args), "rev-parse", "--verify", "-q", "HEAD")...); err == nil && strings.TrimSpace(string(out)) != "" {
+					gitBin = bin
+					baseArgs = args
+					hasHead = true
+				}
+			}
+		}
+	}
+
+	diffs := make([]ProtectedDiff, 0, len(protectedChanges))
+	for _, p := range protectedChanges {
+		if isSensitivePath(p) {
+			diffs = append(diffs, ProtectedDiff{
+				Path:       p,
+				BaseSource: "redacted",
+				Note:       "Sensitive path content omitted from diff.",
+			})
+			continue
+		}
+		stamp, inspectErr := w.Inspect(p)
+		if errors.Is(inspectErr, ErrUnsafePath) {
+			diffs = append(diffs, ProtectedDiff{
+				Path:       p,
+				BaseSource: "unsafe",
+				Note:       "Unsafe or linked path omitted from diff.",
+			})
+			continue
+		}
+		if hasHead {
+			diffArgs := append(slices.Clone(baseArgs), "diff", "--no-ext-diff", "--no-textconv", "--no-color", "-U3", "HEAD", "--", p)
+			if out, err := w.runGit(gitBin, diffArgs...); err == nil && len(bytes.TrimSpace(out)) > 0 {
+				unified, truncated := sanitizeDiffText(string(out), maxProtectedDiffBytes)
+				diffs = append(diffs, ProtectedDiff{
+					Path:       p,
+					BaseSource: "git_head",
+					Unified:    unified,
+					Truncated:  truncated,
+				})
+				continue
+			}
+			// Check whether p is an untracked/new file absent from HEAD.
+			catArgs := append(slices.Clone(baseArgs), "cat-file", "-e", "HEAD:"+p)
+			if _, err := w.runGit(gitBin, catArgs...); err != nil && inspectErr == nil && stamp.info != nil {
+				if data, err := w.ReadFile(p); err == nil {
+					if isBinarySample(data) {
+						diffs = append(diffs, ProtectedDiff{
+							Path:       p,
+							BaseSource: "new_file",
+							Note:       "Binary protected file added; diff omitted.",
+						})
+					} else {
+						unified, truncated := sanitizeDiffText(formatAddedFileDiff(p, data), maxProtectedDiffBytes)
+						diffs = append(diffs, ProtectedDiff{
+							Path:       p,
+							BaseSource: "new_file",
+							Unified:    unified,
+							Truncated:  truncated,
+						})
+					}
+					continue
+				}
+			}
+			if p == acceptanceFile && criteriaChanged {
+				diffs = append(diffs, ProtectedDiff{
+					Path:       p,
+					BaseSource: "acceptance_pin",
+					Note:       "Live file matches Git HEAD but differs from pinned task-start acceptance_sha256.",
+				})
+				continue
+			}
+			diffs = append(diffs, ProtectedDiff{
+				Path:       p,
+				BaseSource: "git_head",
+				Note:       "No worktree diff against Git HEAD.",
+			})
+			continue
+		}
+
+		note := "Git HEAD is unavailable to compute a unified diff against the prior version."
+		baseSource := "unavailable"
+		if p == acceptanceFile && criteriaChanged {
+			baseSource = "acceptance_pin"
+			note = "Git HEAD is unavailable; acceptance file differs from pinned task-start acceptance_sha256."
+		}
+		diffs = append(diffs, ProtectedDiff{
+			Path:       p,
+			BaseSource: baseSource,
+			Note:       note,
+		})
+	}
+	return diffs
+}
+
+func formatAddedFileDiff(rel string, data []byte) string {
+	lines := splitLines(string(data))
+	var b strings.Builder
+	fmt.Fprintf(&b, "--- /dev/null\n+++ b/%s\n@@ -0,0 +1,%d @@\n", rel, len(lines))
+	for _, line := range lines {
+		b.WriteByte('+')
+		b.WriteString(line)
+		b.WriteByte('\n')
+	}
+	return b.String()
+}
+
+func sanitizeDiffText(raw string, limit int) (string, bool) {
+	raw = strings.ReplaceAll(raw, "\r\n", "\n")
+	lines := strings.Split(raw, "\n")
+	out := make([]string, 0, len(lines))
+	for _, line := range lines {
+		clean := sanitizeDiffLine(line)
+		out = append(out, clean)
+	}
+	text := strings.TrimRight(strings.Join(out, "\n"), "\n")
+	if len(text) > limit {
+		return truncateUTF8(text, limit) + "\n...[diff truncated]", true
+	}
+	return text, false
+}
+
+func sanitizeDiffLine(line string) string {
+	prefix := ""
+	body := line
+	if len(line) > 0 && (line[0] == '+' || line[0] == '-' || line[0] == ' ') &&
+		!strings.HasPrefix(line, "+++ ") && !strings.HasPrefix(line, "--- ") {
+		prefix = line[:1]
+		body = line[1:]
+	}
+	if matchesSecretLine(body) {
+		return prefix + "[REDACTED]"
+	}
+	var b strings.Builder
+	b.WriteString(prefix)
+	for _, r := range body {
+		if r == '\t' || (!unicode.IsControl(r) && r != '\u202e') {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }
 
 func (w *Workspace) collectChangedPaths(saved *Checkpoint, active *Task) ([]string, error) {

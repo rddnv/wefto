@@ -110,4 +110,51 @@ integrations: []
 	if exit != 5 || stderr != "" || !strings.Contains(stdout, `"outcome":"failed"`) || !strings.Contains(stdout, `"code":"verification_incomplete"`) {
 		t.Fatalf("verify fail: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
 	}
+
+	// Explicit --skip recording -> exit 5 verification_incomplete with "skipped" outcome (no subprocess run).
+	stdout, stderr, exit = execCmd(root, "--json", "verify", "--skip", "bad-flag")
+	if exit != 5 || stderr != "" || !strings.Contains(stdout, `"outcome":"skipped"`) || !strings.Contains(stdout, `"code":"verification_incomplete"`) {
+		t.Fatalf("verify skip: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	// Overlapping --check and --skip -> exit 2 usage_error.
+	if _, _, exit := execCmd(root, "--json", "verify", "--check", "version-ok", "--skip", "version-ok"); exit != 2 {
+		t.Fatalf("overlapping check/skip exit=%d, want 2", exit)
+	}
+	// Unknown --skip ID -> exit 2 usage_error.
+	if _, _, exit := execCmd(root, "--json", "verify", "--skip", "no-such-check"); exit != 2 {
+		t.Fatalf("unknown skip exit=%d, want 2", exit)
+	}
+
+	// Adding a new eligible file after a passing verify flips status evidence_status to stale.
+	if _, _, exit := execCmd(root, "--json", "task", "start", "--id", "t-skip-stale", "--objective", "Stale", "--acceptance", "spec.md"); exit != 4 {
+		// Previous task is still open; finish requires current evidence so re-verify version-ok won't clear bad-flag skipped.
+		t.Fatalf("expected conflict starting second open task, got %d", exit)
+	}
+	if _, _, exit := execCmd(root, "--json", "verify", "--check", "version-ok", "--allow-run"); exit != 5 {
+		t.Fatalf("expected exit 5 while bad-flag remains skipped, got %d", exit)
+	}
+	// Fresh workspace for clean new-file staleness CLI check.
+	freshRoot := t.TempDir()
+	if _, _, exit := execCmd(freshRoot, "--json", "init"); exit != 0 {
+		t.Fatalf("fresh init exit=%d", exit)
+	}
+	if err := os.WriteFile(filepath.Join(freshRoot, "spec.md"), []byte("# Spec\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(freshRoot, ".wefto", "config.yaml"), []byte(cfg), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, exit := execCmd(freshRoot, "--json", "task", "start", "--id", "t-stale", "--objective", "New file staleness", "--acceptance", "spec.md"); exit != 0 {
+		t.Fatalf("fresh task start exit=%d", exit)
+	}
+	if _, _, exit := execCmd(freshRoot, "--json", "verify", "--check", "version-ok", "--allow-run"); exit != 0 {
+		t.Fatalf("fresh verify pass exit=%d", exit)
+	}
+	if err := os.WriteFile(filepath.Join(freshRoot, "added.txt"), []byte("untested\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	stdout, stderr, exit = execCmd(freshRoot, "--json", "status")
+	if exit != 0 || stderr != "" || !strings.Contains(stdout, `"evidence_status":"stale"`) {
+		t.Fatalf("expected stale status after new file: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
 }

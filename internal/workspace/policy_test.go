@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -99,15 +100,41 @@ rules:
 	}
 
 	// 2. Edit protected acceptance criteria + migration -> high risk, stale prior evidence,
-	//    owner review required (even if user overrides --risk low!), executable violation surfaced.
-	put(t, dir, "docs/criteria.md", []byte("# Criteria\n\nWeakened acceptance.\n"))
+	//    owner review required (even if user overrides --risk low!), executable violation surfaced,
+	//    and redacted unified diffs rendered for protected changes.
+	put(t, dir, "docs/criteria.md", []byte("# Criteria\n\nWeakened acceptance.\nAPI_KEY=SYNTHETIC_DIFF_SECRET_99\n"))
 	put(t, dir, "migrations/001.sql", []byte("DROP TABLE users;\n"))
+	if err := os.MkdirAll(filepath.Join(dir, "docs", "contracts"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "docs/contracts/added.md", []byte("# New Contract\n"))
 
 	low := "low"
 	overrideEval, err := w.EvaluatePolicy(&low, true)
-	if err != nil || overrideEval.ClassifiedRisk != "high" || overrideEval.EffectiveRisk != "low" || !overrideEval.RequiresOwnerReview || !overrideEval.CriteriaChanged || !slices.Contains(overrideEval.ProtectedChanges, "docs/criteria.md") || !slices.Contains(overrideEval.ProtectedChanges, "migrations/001.sql") {
+	if err != nil || overrideEval.ClassifiedRisk != "high" || overrideEval.EffectiveRisk != "low" || !overrideEval.RequiresOwnerReview || !overrideEval.CriteriaChanged || !slices.Contains(overrideEval.ProtectedChanges, "docs/criteria.md") || !slices.Contains(overrideEval.ProtectedChanges, "migrations/001.sql") || !slices.Contains(overrideEval.ProtectedChanges, "docs/contracts/added.md") {
 		t.Fatalf("override on protected change: %+v %v", overrideEval, err)
 	}
+	if len(overrideEval.Diffs) != 3 {
+		t.Fatalf("expected 3 protected diffs, got %+v", overrideEval.Diffs)
+	}
+	diffByPath := map[string]ProtectedDiff{}
+	for _, d := range overrideEval.Diffs {
+		diffByPath[d.Path] = d
+	}
+	if d := diffByPath["docs/criteria.md"]; d.BaseSource != "git_head" || !strings.Contains(d.Unified, "-Original acceptance.") || !strings.Contains(d.Unified, "+Weakened acceptance.") || !strings.Contains(d.Unified, "+[REDACTED]") || strings.Contains(d.Unified, "SYNTHETIC_DIFF_SECRET_99") {
+		t.Fatalf("unexpected criteria diff: %+v", d)
+	}
+	if d := diffByPath["docs/contracts/added.md"]; d.BaseSource != "new_file" || !strings.Contains(d.Unified, "--- /dev/null") || !strings.Contains(d.Unified, "+# New Contract") {
+		t.Fatalf("unexpected new protected file diff: %+v", d)
+	}
+
+	// Optional policy gating: even if docs/criteria.md were restored and doc-check passed,
+	// FinishTask blocks if an applicable executable policy rule lacks passing evidence.
+	put(t, dir, "docs/criteria.md", []byte("# Criteria\n\nOriginal acceptance.\n"))
+	if _, _, err := w.FinishTask(); !errors.Is(err, ErrConflict) {
+		t.Fatalf("finish should block while applicable executable policy rule lacks passing evidence: %v", err)
+	}
+	put(t, dir, "docs/criteria.md", []byte("# Criteria\n\nWeakened acceptance.\n"))
 
 	// Full high-risk evaluation catches deliberate violation (failed) and missing rule check (unavailable).
 	highEval, err := w.EvaluatePolicy(nil, true)
