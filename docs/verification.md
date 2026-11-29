@@ -76,6 +76,10 @@ Run `go test -count=1 -v ./internal/adapters` and `go test -count=1 -run TestExe
 
 Run `go test -count=1 -v ./internal/eval` to verify deterministic aggregate scoring from raw trial records, separation of software outcomes from agent-performance observations, accurate denominators with missing/incomplete trials, mixed-budget warnings, inter-reviewer disagreement detection, and independent review input validation.
 
+## Isolated parallel development checks
+
+Run `go test -count=1 -v ./internal/parallel` and `go test -race -count=1 ./internal/parallel` to verify disjoint path ownership, separate isolated workspace state and locks, explicit OS isolation disclosure, conflict detection for overlapping edits, out-of-scope edits, stale parent base revisions, crashed worker transactions, and parent dirty-edit preservation across cancellation and reconciliation.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.
