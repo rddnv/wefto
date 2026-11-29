@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 1,
+  "revision": 2,
   "active_task": "foundation",
   "tasks": [
     {
@@ -10,9 +10,10 @@
       "acceptance": "docs/roadmap.md#batch-00",
       "status": "in_progress",
       "completed": [
-        "00.a"
+        "00.a",
+        "00.b"
       ],
-      "next_action": "Write the product, architecture, and interface contracts (00.b).",
+      "next_action": "Write the threat model, verification and evaluation strategy, and batch specifications (00.c).",
       "blockers": [],
       "references": [
         "AGENTS.md"
