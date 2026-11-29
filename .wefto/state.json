@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 84,
+  "revision": 85,
   "active_task": "post-audit-fixes",
   "tasks": [
     {
@@ -7151,7 +7151,7 @@
         "committed-scope",
         "release-inventory"
       ],
-      "next_action": "Run native CI on this checkpoint before publishing a release.",
+      "next_action": "Await owner decision on tagging and publishing v0.1.0.",
       "blockers": [],
       "references": [
         "docs/contracts/cli.md"
@@ -8904,6 +8904,41 @@
           "duration_ms": 25662,
           "input_set_sha256": "3713048ce2b5f9634b95496be35bc0f5cad6dd701c084d83fe2c89e1cd43c367",
           "index_sha256": "a4a516edca36041a876e318c782c11d5be8c0c4dc69111c12dd30d57f37b5c8c"
+        },
+        {
+          "id": "post-audit-native-ci",
+          "command": "go test -count=1 -v ./...",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T23:05:29Z",
+          "head": "949c922eb88e9aaaa5040636ee331db9b8cf452c",
+          "inputs": [
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            },
+            {
+              "path": "internal/parallel/ownership.go",
+              "sha256": "0cf42d849e4da687e1758d60abf3d73015df828ff1713e861c353c7bc9e0b1f3"
+            },
+            {
+              "path": "internal/parallel/worktree_test.go",
+              "sha256": "f320fc3adb78bf4275b86436ad8dfede9a9bcb6c4fcc9972b3c6ea836579601d"
+            },
+            {
+              "path": "internal/parallel/parallel_test.go",
+              "sha256": "67d134bb371fca3a86a44357683b1885d77492cc7eea4756aced7ca2eaf91ec9"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "040791614c230c2e08bf96c9f6a14d395807544e89bce1359c4286373c30a9a8"
+            },
+            {
+              "path": "internal/cli/batch20_test.go",
+              "sha256": "e26cf599255694d5f7a84de3cf5cdee0587ab13d3f31ebbc3e123428daee5b6c"
+            }
+          ],
+          "summary": "All four native jobs passed on macOS arm64, Linux amd64 and Windows amd64 and arm64 (fixed NTFS). https://github.com/rddnv/wefto/actions/runs/46320990693",
+          "exit_code": 0
         }
       ]
     }
