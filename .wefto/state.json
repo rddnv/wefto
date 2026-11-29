@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 11,
+  "revision": 12,
   "active_task": "workspace-storage",
   "tasks": [
     {
@@ -289,10 +289,9 @@
       "acceptance": "docs/roadmap.md#batch-03",
       "status": "blocked",
       "completed": [],
-      "next_action": "Complete the approved Batch 02 workspace storage dependency before assigning Batch 03. Then begin 03.a with deterministic inventory and collision planning.",
+      "next_action": "Wait for Batch 02 acceptance. After assignment, begin 03.a with deterministic inventory and collision planning.",
       "blockers": [
-        "The session request labeled initialization Batch 02. The approved roadmap assigns this scope to Batch 03. Batch 02 workspace storage is next and has no completed subtasks.",
-        "Initialization requires validated workspace records, path containment, writer coordination and recoverable file creation from Batch 02."
+        "Batch 02 workspace storage is implemented but remains open pending Windows native filesystem acceptance."
       ],
       "references": [
         "docs/roadmap.md#batch-02",
@@ -362,19 +361,523 @@
       "batch": "02",
       "objective": "Implement validated, contained and recoverable local workspace storage.",
       "acceptance": "docs/roadmap.md#batch-02",
-      "status": "in_progress",
+      "status": "blocked",
       "completed": [
         "02.a",
         "02.b"
       ],
-      "next_action": "Implement and verify 02.c: serialized atomic writes and recoverable transactions; run the complete acceptance suite.",
-      "blockers": [],
+      "next_action": "Finish 02.c by running go test -count=1 -v ./internal/workspace on a Windows NTFS workspace with permission to create test symlinks, or run the corresponding compiled test binary from internal/workspace with -test.count=1 -test.v. Investigate any failures, record native evidence, then finish Batch 02 before assigning Batch 03.",
+      "blockers": [
+        "T12 Windows native locking and replacement tests have not run. The only available Windows VM was suspended and permission to resume it had not been received at this checkpoint."
+      ],
       "references": [
         "docs/contracts/workspace.md",
         "docs/security.md",
-        "docs/verification.md"
+        "docs/verification.md",
+        "docs/roadmap.md#batch-02",
+        "docs/verification.md#workspace-storage-checks"
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "id": "mac-regressions",
+          "command": "GOTOOLCHAIN=local GOPROXY=off PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH; gofmt -l cmd internal; go test -count=1 ./...; go test -race -count=1 ./...; go vet ./...; go build ./...",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "cf8ecbc0c6178a16a2b42e5498870508720847bc8d77ee35483db5c281bb2a1c"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "17a51ee9e418ce7459151dee3f200da1f76ec5cc04e6d5d0406eaa4e38964e0d"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Go 1.24.3 darwin/amd64 on an Apple Silicon Mac under translation. No formatting differences. CLI and workspace suites, race detector, vet and build all passed with module network disabled.",
+          "exit_code": 0
+        },
+        {
+          "id": "mac-native-storage",
+          "command": "CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go test -c -o /tmp/wefto-platforms.G9V9je/darwin-arm64.test ./internal/workspace; cd internal/workspace; /tmp/wefto-platforms.G9V9je/darwin-arm64.test -test.count=1 -test.v",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "cf8ecbc0c6178a16a2b42e5498870508720847bc8d77ee35483db5c281bb2a1c"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "17a51ee9e418ce7459151dee3f200da1f76ec5cc04e6d5d0406eaa4e38964e0d"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Native macOS arm64 on APFS. T03, T04, T08 and applicable T12 fixtures passed, including 22 transaction interruption boundaries, process exit and lock release, rollback, directory swap, existing file protection and ACL refusal. No failed injection positions.",
+          "exit_code": 0,
+          "limitations": [
+            "Physical power loss and HFS were not tested."
+          ]
+        },
+        {
+          "id": "linux-native-storage",
+          "command": "GOTOOLCHAIN=local GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o /tmp/wefto-linux.HrDEDW/root/repo/workspace.test ./internal/workspace; (cd /tmp/wefto-linux.HrDEDW/root && find . -print | cpio -o -H newc | gzip > /tmp/wefto-linux.HrDEDW/ramdisk.gz); /tmp/wefto-linux.HrDEDW/vm /tmp/wefto-linux.HrDEDW/Image /tmp/wefto-linux.HrDEDW/ramdisk.gz",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "cf8ecbc0c6178a16a2b42e5498870508720847bc8d77ee35483db5c281bb2a1c"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "17a51ee9e418ce7459151dee3f200da1f76ec5cc04e6d5d0406eaa4e38964e0d"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Disposable Apple Virtualization guest used Alpine Linux kernel 6.12.115-0-virt and tmpfs for test workspaces. Guest executed /repo/workspace.test -test.v -test.count=1 from /repo/internal/workspace. Serial log reported PASS and WEFTO_NATIVE_TEST_PASSED. No failed injection positions.",
+          "exit_code": 0,
+          "limitations": [
+            "Ext-family, XFS, Btrfs and overlay storage and physical power loss were not qualified."
+          ]
+        },
+        {
+          "id": "platform-compile",
+          "command": "CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go test -c -o /tmp/wefto-platforms.G9V9je/windows-amd64.test.exe ./internal/workspace; CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go test -c -o /tmp/wefto-platforms.G9V9je/windows-arm64.test.exe ./internal/workspace; CGO_ENABLED=0 GOOS=windows GOARCH=arm64 go vet ./internal/workspace; CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go test -c -o /tmp/wefto-platforms.G9V9je/linux-amd64.test ./internal/workspace",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "cf8ecbc0c6178a16a2b42e5498870508720847bc8d77ee35483db5c281bb2a1c"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "17a51ee9e418ce7459151dee3f200da1f76ec5cc04e6d5d0406eaa4e38964e0d"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Workspace test binaries compiled for Windows amd64/arm64 and Linux amd64. Windows arm64 static checks passed.",
+          "exit_code": 0
+        },
+        {
+          "id": "windows-native-storage",
+          "command": "go test -count=1 -v ./internal/workspace (Windows NTFS)",
+          "outcome": "unavailable",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "cf8ecbc0c6178a16a2b42e5498870508720847bc8d77ee35483db5c281bb2a1c"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "17a51ee9e418ce7459151dee3f200da1f76ec5cc04e6d5d0406eaa4e38964e0d"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "9894a274741e43fb40668cceffb4ed858c548bed12f7d6da5752273782f27494"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Native Windows locking, reparse point, replacement and recovery fixtures were not executed."
+        },
+        {
+          "id": "foundation-check",
+          "command": "ruby tools/check-foundation.rb; git diff --check",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:44:53Z",
+          "head": "33c5b5d042290c08d42465493a453d7d29da955d",
+          "inputs": [
+            {
+              "path": ".wefto/state.json",
+              "sha256": "a1497cd153a1fe47740fe898bc6c6d3cfc11badb70d094e1fb95bc85d7f94895"
+            },
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "10b781a1a90543b049abe82424a8de25788353bf522b927302c74f9266491681"
+            },
+            {
+              "path": ".wefto/manifest.json",
+              "sha256": "c1c5786a6e67b32b04b49f4290f8e2743acaa9d5fa95530473d0a1211a516930"
+            },
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "7abd7033b9c8b035e3c43148fa31d9d1d169b3d9918664da8eb70cd3ab54ac90"
+            },
+            {
+              "path": "docs/contracts/workspace.md",
+              "sha256": "6840acfb864d59d75f7aabd47ac462b42001619ff1835e6db639f5aea8b88ab9"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "b999f5e2012622593764206479243c37538a349c4ac734462cd408603de0fee2"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "ce8a2c859dad6f1695e31be28476b0d7394edc981c43f41579849beeaea2eab8"
+            }
+          ],
+          "summary": "Three structured files, 14 requirement IDs, 20 principles, 16 batch specifications and 86 local links passed foundation validation, along with whitespace checks before recording state.",
+          "exit_code": 0
+        }
+      ]
     }
   ],
   "checkpoint": null,
