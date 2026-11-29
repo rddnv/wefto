@@ -60,6 +60,10 @@ Run `go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli` alongside
 
 Run `go test -count=1 -run 'TestPolicy' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T11 and T07: low-risk documentation changes needing only low-risk rules, protected migration and acceptance-criteria edits elevating to high risk with owner review required (even under `--risk low`), documented-only vs executable enforcement labeling, deliberate executable policy violation detection, missing rule tool reporting, and stale evidence detection.
 
+## Skills and memory consolidation checks
+
+Run `go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T06 and T08: standard `SKILL.md` frontmatter discovery and budget limits, duplicate skill name conflict handling, malformed YAML frontmatter rejection, symlink refusal, inert bundled-script reporting without execution, quoted untrusted activation, and read-only memory consolidation previews (deduplication, supersession, and conflict proposals preserving all sources).
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

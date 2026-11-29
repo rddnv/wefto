@@ -21,6 +21,8 @@ Usage:
   wefto [--workspace DIR] [--json] verify [--check ID]... [--allow-run]
   wefto [--workspace DIR] [--json] doctor
   wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
+  wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
+  wefto [--workspace DIR] [--json] memory consolidate
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -41,6 +43,7 @@ type options struct {
 	checkIDs       []string
 	allowRun       bool
 	riskOverride   *string
+	skillName      string
 }
 
 type result struct {
@@ -62,7 +65,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -110,6 +113,12 @@ func parse(args []string) (options, string) {
 		case "policy":
 			opts.command = "policy"
 			return parsePolicy(opts, args[i+1:])
+		case "skill":
+			opts.command = "skill"
+			return parseSkill(opts, args[i+1:])
+		case "memory":
+			opts.command = "memory"
+			return parseMemory(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -161,6 +170,15 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "policy evaluate" {
 		r.Data, output, r.Error, exit = runPolicyEvaluate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "skill list" {
+		r.Data, output, r.Error, exit = runSkillList(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "skill activate" {
+		r.Data, output, r.Error, exit = runSkillActivate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "memory consolidate" {
+		r.Data, output, r.Error, exit = runMemoryConsolidate(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

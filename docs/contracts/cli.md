@@ -1,6 +1,6 @@
 # CLI contract v1
 
-Wefto currently implements help, version, initialization, status, task management, checkpoint, resume, context export, verify, doctor and policy evaluation. The operations table lists additional commands with their implementation batches.
+Wefto currently implements help, version, initialization, status, task management, checkpoint, resume, context export, verify, doctor, policy evaluation, Agent Skills discovery/activation and memory consolidation preview. The operations table lists additional commands with their implementation batches.
 
 ## Invocation and output
 

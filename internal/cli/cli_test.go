@@ -62,6 +62,8 @@ func TestExecutable(t *testing.T) {
 		{name: "doctor help", command: "help", args: []string{"--json", "doctor", "--help"}, json: true},
 		{name: "policy help", command: "help", args: []string{"--json", "policy", "--help"}, json: true},
 		{name: "policy evaluate help", command: "help", args: []string{"--json", "policy", "evaluate", "--help"}, json: true},
+		{name: "skill help", command: "help", args: []string{"--json", "skill", "--help"}, json: true},
+		{name: "memory help", command: "help", args: []string{"--json", "memory", "--help"}, json: true},
 		{name: "repeated dry run", command: "init", args: []string{"--json", "init", "--dry-run", "--dry-run"}, exit: 2, json: true},
 		{name: "workspace", command: "version", args: []string{"--workspace", "missing path 世界", "--json", "--version"}, json: true},
 		{name: "unknown", args: []string{"update"}, exit: 2},
@@ -119,7 +121,7 @@ func TestExecutable(t *testing.T) {
 					if r.Error == nil || r.Error.Code != "usage_error" || r.Data != nil {
 						t.Fatalf("unexpected failure: %+v", r)
 					}
-				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText && r.Data["text"] != contextHelpText && r.Data["text"] != contextExportHelpText && r.Data["text"] != verifyHelpText && r.Data["text"] != doctorHelpText && r.Data["text"] != policyHelpText && r.Data["text"] != policyEvaluateHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
+				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText && r.Data["text"] != contextHelpText && r.Data["text"] != contextExportHelpText && r.Data["text"] != verifyHelpText && r.Data["text"] != doctorHelpText && r.Data["text"] != policyHelpText && r.Data["text"] != policyEvaluateHelpText && r.Data["text"] != skillHelpText && r.Data["text"] != memoryHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
 					t.Fatalf("unexpected success: %+v", r)
 				}
 			} else if tt.exit == 0 {
@@ -163,6 +165,9 @@ func TestExecutable(t *testing.T) {
 	})
 	t.Run("policy CLI contracts", func(t *testing.T) {
 		testPolicyCLI(t, bin)
+	})
+	t.Run("skills and memory consolidation CLI contracts", func(t *testing.T) {
+		testSkillsAndMemoryConsolidationCLI(t, bin)
 	})
 }
 
