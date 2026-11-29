@@ -277,10 +277,19 @@ func parseManifest(data []byte, strict bool) (Manifest, error) {
 	if result.Formats.Config != 1 || result.Formats.State != 1 || result.Formats.Memory != 1 {
 		return result, fmt.Errorf("%w: workspace formats", ErrVersion)
 	}
-	for path, owner := range result.Files {
-		if validatePath(path) != nil {
-			return result, invalid("invalid manifest path")
+
+	for _, required := range []string{StatePath, ManifestPath} {
+		if result.Files[required].Kind != "project" {
+			return result, invalid("state and manifest must be project-owned")
 		}
+	}
+	paths := map[string]bool{}
+	for path, owner := range result.Files {
+		key := strings.ToLower(path)
+		if validatePath(path) != nil || paths[key] {
+			return result, invalid("invalid or ambiguous manifest path")
+		}
+		paths[key] = true
 		switch owner.Kind {
 		case "project":
 			if owner.Baseline != nil {

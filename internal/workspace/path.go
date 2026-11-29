@@ -7,7 +7,7 @@ import (
 )
 
 func validatePath(path string) error {
-	if path == "" || !utf8.ValidString(path) {
+	if path == "" || len(path) > 4096 || !utf8.ValidString(path) {
 		return ErrUnsafePath
 	}
 	for _, part := range strings.Split(path, "/") {

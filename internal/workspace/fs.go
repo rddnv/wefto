@@ -18,8 +18,9 @@ var ErrNotFound = errors.New("workspace not found")
 
 // Workspace holds an open directory handle for the selected real root.
 type Workspace struct {
-	root *os.File
-	path string
+	root  *os.File
+	path  string
+	fault func(string) error // injected only by storage fault tests
 }
 
 // Open selects exactly this existing directory, including an uninitialized root.
@@ -245,6 +246,13 @@ func (w *Workspace) requireIdle() error {
 	}
 	if pending {
 		return ErrRecovery
+	}
+	return nil
+}
+
+func (w *Workspace) boundary(name string) error {
+	if w.fault != nil {
+		return w.fault(name)
 	}
 	return nil
 }

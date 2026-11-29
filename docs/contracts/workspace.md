@@ -53,3 +53,23 @@ Runtime locks, journals and backups are created on demand. Keep them outside exp
 ## Durable memory
 
 Use short Markdown entries containing a claim, classification, provenance reference, and review trigger. Prefer a pointer to established architecture, requirements, conventions or an ADR over copying their text. Put a transient issue on its task. Promote an issue to a durable lesson when recurrence, a test, or a policy gives it lasting value. Mark disproved assumptions superseded and retain traceability through Git. Human review is required before removing a protected rule or changing acceptance.
+
+## Batch 02 storage interface
+
+The internal Go package `workspace` provides exact root selection through `Open` and read-only ancestor discovery through `Discover`. Discovery treats a local `.git` entry as a boundary and never reads a Git worktree pointer or starts Git. `ReadRecords` reads validated records under the writer lock. Individual reads and references have a size bound and return an optional heading fragment for the caller to resolve.
+
+`ReadState` returns a revision and a stamp over the file bytes, identity and mode. `WriteState` requires that stamp and the original revision. Writes require exactly one revision increment and reject unknown fields in records they rewrite. Readers can parse known fields in a v1 record with additional fields. The storage limit is 8 MiB per file, 128 changes per transaction and 32 MiB of combined staged bytes and backups.
+
+`Apply` accepts a complete set of authorized file changes. A zero stamp requests exclusive creation. Existing project-owned files outside the explicit config, state and manifest records cannot be replaced. Replacing a managed template requires its current digest to match the manifest baseline. Bootstrap can create only baseline files and claims the metadata directory exclusively. A multi-file plan publishes its manifest last.
+
+The transaction stores its journal, staged bytes, backups and step markers in the private `.wefto-transaction` directory. `Pending` describes a journal for inspection. `Recover` requires the independently authorized operation and its exact paths and pre/post digests. Merely reading a journal grants no recovery authority. Recovery verifies target bytes and modes and either finishes, rolls back with verified originals, or reports a conflict and retains the artifacts. If a process stops before a complete journal, during an unrecorded bootstrap claim, or after journal deletion and before directory removal, an unfamiliar claim requires inspection. No targets can be published before a complete journal.
+
+## Filesystem guarantees and limits
+
+| Platform | Storage primitives |
+|---|---|
+| macOS | Directory-relative no-follow opens and exclusive rename, root directory lock, file and directory sync. Writes allow local APFS or HFS and refuse ACL-bearing replacements pending a way to copy the ACL. |
+| Linux | Directory-relative no-follow opens and exclusive rename, root directory lock, file and directory sync, preservation of access ACLs. Writes allow ext-family, XFS, Btrfs, tmpfs and overlay filesystem types on the root device. |
+| Windows | Directory-relative handle operations, an OS mutex keyed to root identity, NTFS rename and file flush. Writes require a fixed NTFS volume. Replacements preserve the owner's access descriptor or fail. Windows directory flush is unavailable through these handles. |
+
+Readers never follow symlinks or reparse points inside the workspace. Each writer checks directory identity and current file bytes immediately before publication. Locks coordinate Wefto processes. A non-cooperating process with write access can still edit paths or bytes between the final check and rename. File publication is atomic on the supported filesystem operation and power-loss durability depends on the OS and storage device. Single-file writes interrupted before publication may leave a restrictive `.wefto-tmp-*` file for inspection. Transaction and temporary paths are reserved and must be excluded from exports and repository staging.

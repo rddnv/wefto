@@ -157,7 +157,28 @@ func privateDir(dir *os.File) error {
 	return nil
 }
 
-func setMode(file *os.File, mode os.FileMode) error { return file.Chmod(mode.Perm()) }
+func setMode(file *os.File, mode os.FileMode) error {
+	if mode&(os.ModeSetuid|os.ModeSetgid|os.ModeSticky) != 0 {
+		return ErrUnsupported
+	}
+	return file.Chmod(mode.Perm())
+}
+
+func copyAccess(from, to *os.File) error {
+	var original, created unix.Stat_t
+	if err := unix.Fstat(dirfd(from), &original); err != nil {
+		return err
+	}
+	if err := unix.Fstat(dirfd(to), &created); err != nil {
+		return err
+	}
+	if original.Uid != created.Uid || original.Gid != created.Gid {
+		if err := to.Chown(int(original.Uid), int(original.Gid)); err != nil {
+			return err
+		}
+	}
+	return copyACL(from, to)
+}
 
 func syncDir(dir *os.File) error { return dir.Sync() }
 
@@ -167,7 +188,7 @@ func publishAt(src *os.File, temp string, dst *os.File, name string, replace boo
 	if replace {
 		return unix.Renameat(dirfd(src), temp, dirfd(dst), name)
 	}
-	return unix.Linkat(dirfd(src), temp, dirfd(dst), name, 0)
+	return renameExclusive(src, temp, dst, name)
 }
 
 func removeAt(dir *os.File, name string, directory bool) error {
@@ -176,4 +197,14 @@ func removeAt(dir *os.File, name string, directory bool) error {
 		flags = unix.AT_REMOVEDIR
 	}
 	return unix.Unlinkat(dirfd(dir), name, flags)
+}
+
+func newFileMode() os.FileMode { return 0600 }
+
+func directoryIdentity(dir *os.File) (string, error) {
+	var stat unix.Stat_t
+	if err := unix.Fstat(dirfd(dir), &stat); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%x-%x", stat.Dev, stat.Ino), nil
 }

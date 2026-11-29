@@ -8,6 +8,10 @@ From the repository root run `ruby tools/check-foundation.rb` with Ruby's standa
 
 Use Go 1.24.3 or newer. Run `gofmt -l cmd internal` (expect no output), `go test ./...`, `go vet ./...`, and `go build -o /tmp/wefto ./cmd/wefto` with a suitable local temporary output path. The process tests build the actual entry point and exercise it outside a workspace, with invalid configuration and paths containing spaces and Unicode. Cross-build with `CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build -o OUTPUT ./cmd/wefto`. Cross-build evidence establishes compilation only. Native platform behavior is qualified in Batch 08. If this Mac reports a libxcrun architecture failure during VCS stamping, prepend `/Library/Developer/CommandLineTools/usr/bin` to PATH for the Go commands as recorded in [local engineering memory](../.wefto/memory.md).
 
+## Workspace storage checks
+
+Run `gofmt -l cmd internal`, `go test -count=1 ./...`, `go test -race -count=1 ./...` on a host with race support, `go vet ./...`, `go build ./...`, and the foundation check. For T03, T04, T08 and T12 execute `go test -count=1 -v ./internal/workspace` on each target or run a matching compiled test binary from `internal/workspace` with `-test.count=1 -test.v`. Use a temporary directory on the filesystem being qualified. The suite checks malformed and future records, non-cooperating edits, concurrent writers, recovered and conflicting journals, bootstrap no-clobber behavior, redirected paths, preserved permissions and a real subprocess exit. Record platform, filesystem, skipped cases and limits. Report cross-compiled test binaries separately.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

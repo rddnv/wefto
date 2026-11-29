@@ -16,20 +16,19 @@ import (
 func winHandle(file *os.File) windows.Handle { return windows.Handle(file.Fd()) }
 
 func openRoot(path string) (*os.File, error) {
-	var root *os.File
 	volume := filepath.VolumeName(path)
 	start := volume + "\\"
 	name, err := windows.UTF16PtrFromString(start)
 	if err != nil {
 		return nil, err
 	}
-	handle, err := windows.CreateFile(name, windows.GENERIC_READ,
+	handle, err := windows.CreateFile(name, windows.GENERIC_READ|windows.FILE_TRAVERSE,
 		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE, nil, windows.OPEN_EXISTING,
 		windows.FILE_FLAG_BACKUP_SEMANTICS|windows.FILE_FLAG_OPEN_REPARSE_POINT, 0)
 	if err != nil {
 		return nil, err
 	}
-	root = os.NewFile(uintptr(handle), start)
+	root := os.NewFile(uintptr(handle), start)
 	rest := strings.TrimPrefix(path[len(volume):], "\\")
 	if rest == "" {
 		return root, nil
@@ -81,7 +80,11 @@ func windowsError(err error) error {
 		return ErrUnsafePath
 	default:
 		if status, ok := err.(windows.NTStatus); ok {
-			return status.Errno()
+			errno := status.Errno()
+			if errors.Is(errno, windows.ERROR_SHARING_VIOLATION) || errors.Is(errno, windows.ERROR_LOCK_VIOLATION) {
+				return errors.Join(ErrConflict, errno)
+			}
+			return errno
 		}
 		return err
 	}
@@ -126,7 +129,11 @@ func openAt(dir *os.File, name string, directory bool) (*os.File, error) {
 	if directory {
 		options, share = windows.FILE_DIRECTORY_FILE, windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE
 	}
-	handle, err := checkedHandle(dir, name, windows.GENERIC_READ, share, options)
+	access := uint32(windows.GENERIC_READ)
+	if directory {
+		access |= windows.FILE_TRAVERSE
+	}
+	handle, err := checkedHandle(dir, name, access, share, options)
 	if err != nil {
 		return nil, err
 	}
@@ -354,4 +361,14 @@ func removeAt(dir *os.File, name string, directory bool) error {
 	var status windows.IO_STATUS_BLOCK
 	deleteFile := byte(1)
 	return windowsError(windows.NtSetInformationFile(handle, &status, &deleteFile, 1, windows.FileDispositionInformation))
+}
+
+func newFileMode() os.FileMode { return 0666 }
+
+func directoryIdentity(dir *os.File) (string, error) {
+	var info windows.ByHandleFileInformation
+	if err := windows.GetFileInformationByHandle(winHandle(dir), &info); err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%08x-%08x%08x", info.VolumeSerialNumber, info.FileIndexHigh, info.FileIndexLow), nil
 }
