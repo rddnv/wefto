@@ -56,6 +56,8 @@ func TestExecutable(t *testing.T) {
 		{name: "task start help", command: "help", args: []string{"--json", "task", "start", "--help"}, json: true},
 		{name: "checkpoint help", command: "help", args: []string{"--json", "checkpoint", "--help"}, json: true},
 		{name: "resume help", command: "help", args: []string{"--json", "resume", "--help"}, json: true},
+		{name: "context help", command: "help", args: []string{"--json", "context", "--help"}, json: true},
+		{name: "context export help", command: "help", args: []string{"--json", "context", "export", "--help"}, json: true},
 		{name: "repeated dry run", command: "init", args: []string{"--json", "init", "--dry-run", "--dry-run"}, exit: 2, json: true},
 		{name: "workspace", command: "version", args: []string{"--workspace", "missing path 世界", "--json", "--version"}, json: true},
 		{name: "unknown", args: []string{"verify"}, exit: 2},
@@ -113,7 +115,7 @@ func TestExecutable(t *testing.T) {
 					if r.Error == nil || r.Error.Code != "usage_error" || r.Data != nil {
 						t.Fatalf("unexpected failure: %+v", r)
 					}
-				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
+				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText && r.Data["text"] != contextHelpText && r.Data["text"] != contextExportHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
 					t.Fatalf("unexpected success: %+v", r)
 				}
 			} else if tt.exit == 0 {
@@ -148,6 +150,9 @@ func TestExecutable(t *testing.T) {
 	})
 	t.Run("checkpoint and resume CLI contracts", func(t *testing.T) {
 		testCheckpointAndResumeCLI(t, bin)
+	})
+	t.Run("context export CLI contracts", func(t *testing.T) {
+		testContextExportCLI(t, bin)
 	})
 }
 

@@ -78,20 +78,25 @@ func (w *Workspace) Resume() (ResumeResult, error) {
 			Paths:       []string{},
 			Limitations: []string{"No active task."},
 		}
-		handoff := "# Recovery handoff\n\nNo active task is selected.\n\nNext action: Start a task with `wefto task start --id ID --objective TEXT --acceptance REF`.\n"
-		return ResumeResult{Task: nil, Comparison: comp, Handoff: handoff}, nil
+		pkt, err := w.buildContinuityPacket(records, nil, comp, nil, records.Config.BudgetBytes)
+		if err != nil {
+			return ResumeResult{}, err
+		}
+		return ResumeResult{Task: nil, Comparison: comp, Handoff: pkt.Text}, nil
 	}
 	taskCopy := *active
 	comp, currentGit, err := w.compareCheckpoint(records.State.Checkpoint, active)
 	if err != nil {
 		return ResumeResult{}, err
 	}
-	evidenceStatus := w.EvidenceStatus(active)
-	handoff := renderResumeHandoff(&taskCopy, records.State.Revision, records.State.Checkpoint, currentGit, comp, evidenceStatus)
+	pkt, err := w.buildContinuityPacket(records, active, comp, currentGit, records.Config.BudgetBytes)
+	if err != nil {
+		return ResumeResult{}, err
+	}
 	return ResumeResult{
 		Task:       &taskCopy,
 		Comparison: comp,
-		Handoff:    handoff,
+		Handoff:    pkt.Text,
 	}, nil
 }
 
@@ -205,50 +210,6 @@ func taskReferencePaths(task *Task) []string {
 		addRef(ref)
 	}
 	return paths
-}
-
-func renderResumeHandoff(task *Task, stateRev int, saved *Checkpoint, currentGit *Git, comp Comparison, evidenceStatus string) string {
-	var b strings.Builder
-	b.WriteString("# Recovery handoff\n\n")
-	fmt.Fprintf(&b, "- Task: `%s` (%s)\n", task.ID, task.Status)
-	fmt.Fprintf(&b, "- Objective: %s\n", task.Objective)
-	fmt.Fprintf(&b, "- Acceptance: `%s`\n", task.Acceptance)
-	fmt.Fprintf(&b, "- State revision: %d", stateRev)
-	if saved != nil && saved.TaskID == task.ID {
-		fmt.Fprintf(&b, " (checkpoint revision: %d)", saved.StateRevision)
-		if saved.StateRevision != stateRev {
-			b.WriteString(" — state revision advanced since checkpoint")
-		}
-	}
-	b.WriteByte('\n')
-	if len(task.Completed) == 0 {
-		b.WriteString("- Completed steps: none\n")
-	} else {
-		fmt.Fprintf(&b, "- Completed steps: %s\n", strings.Join(task.Completed, ", "))
-	}
-	if len(task.Blockers) > 0 {
-		fmt.Fprintf(&b, "- Blockers: %s\n", strings.Join(task.Blockers, "; "))
-	}
-	fmt.Fprintf(&b, "- Evidence status: %s\n", evidenceStatus)
-	if saved != nil && saved.TaskID == task.ID && (saved.Git != nil || currentGit != nil) {
-		fmt.Fprintf(&b, "- Saved Git state: %s\n", formatGitSummary(saved.Git))
-		fmt.Fprintf(&b, "- Current Git state: %s\n", formatGitSummary(currentGit))
-	}
-	fmt.Fprintf(&b, "- Comparison: %s\n", comp.Status)
-	if len(comp.Paths) > 0 {
-		b.WriteString("- Drifted paths:\n")
-		for _, p := range comp.Paths {
-			fmt.Fprintf(&b, "  - `%s`\n", p)
-		}
-	}
-	if len(comp.Limitations) > 0 {
-		b.WriteString("- Limitations:\n")
-		for _, lim := range comp.Limitations {
-			fmt.Fprintf(&b, "  - %s\n", lim)
-		}
-	}
-	fmt.Fprintf(&b, "\nNext action: %s\n", task.NextAction)
-	return b.String()
 }
 
 func formatGitSummary(g *Git) string {

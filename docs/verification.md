@@ -44,6 +44,10 @@ Run `go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/worksp
 
 Run `go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T04, T05 and T08: staged-only edits, untracked files, deletions, renames, HEAD switches, unborn and detached HEAD, non-Git and unavailable-Git fallbacks, hostile Git hook/filter neutralization, concurrent edit detection, fault-injected checkpoint persistence, and byte-for-byte index, refs and working tree preservation across `resume`.
 
+## Context and handoff checks
+
+Run `go test -count=1 -run 'TestContext' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T06, T08 and the software portion of T10: deterministic byte-identical packets at tight UTF-8 budgets (with and without Git), Unicode boundary truncation, candidate ranking and tie-breaking, omission counts, minimum-budget usage errors, sensitive/ignored/binary/symlink exclusions, and shared continuity packets across `context export` and `resume`.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

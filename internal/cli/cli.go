@@ -17,6 +17,7 @@ Usage:
   wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
   wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
   wefto [--workspace DIR] [--json] resume
+  wefto [--workspace DIR] [--json] context export [--budget-bytes N]
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -33,6 +34,7 @@ type options struct {
 	helpText       string
 	task           taskOptions
 	checkpointNext *string
+	budgetBytes    *int
 }
 
 type result struct {
@@ -54,7 +56,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -90,6 +92,9 @@ func parse(args []string) (options, string) {
 		case "resume":
 			opts.command = "resume"
 			return parseResume(opts, args[i+1:])
+		case "context":
+			opts.command = "context"
+			return parseContext(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -129,6 +134,9 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "resume" {
 		r.Data, output, r.Error, exit = runResume(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "context export" {
+		r.Data, output, r.Error, exit = runContextExport(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

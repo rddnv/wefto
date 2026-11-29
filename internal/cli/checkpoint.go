@@ -1,8 +1,11 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"strings"
+
+	"wefto/internal/workspace"
 )
 
 const (
@@ -76,6 +79,9 @@ func runResume(opts options) (map[string]any, string, *failure, int) {
 
 	res, err := w.Resume()
 	if err != nil {
+		if errors.Is(err, workspace.ErrBudgetTooSmall) {
+			return nil, "", &failure{"usage_error", "Byte budget is insufficient for the minimum continuity packet."}, 2
+		}
 		f, exit := workspaceFailure(err)
 		return nil, "", f, exit
 	}
