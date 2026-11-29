@@ -292,10 +292,6 @@ func TestWritePreservesPermissionsAndHardLink(t *testing.T) {
 	if err := os.Link(original, alias); err != nil {
 		t.Fatal(err)
 	}
-	beforeInfo, err := os.Stat(original)
-	if err != nil {
-		t.Fatal(err)
-	}
 	next, stamp, err := w.ReadState()
 	if err != nil {
 		t.Fatal(err)
@@ -304,8 +300,8 @@ func TestWritePreservesPermissionsAndHardLink(t *testing.T) {
 	if err := w.WriteState(stamp, next.Revision-1, next); err != nil {
 		t.Fatal(err)
 	}
-	currentInfo, err := os.Stat(original)
-	if err != nil || currentInfo.Mode().Perm() != beforeInfo.Mode().Perm() || os.SameFile(beforeInfo, currentInfo) {
+	currentStamp, err := w.Inspect(StatePath)
+	if err != nil || currentStamp.info == nil || currentStamp.info.Mode().Perm() != stamp.info.Mode().Perm() || os.SameFile(stamp.info, currentStamp.info) {
 		t.Fatalf("replacement or permissions are wrong: %v", err)
 	}
 	current, err := os.ReadFile(alias)

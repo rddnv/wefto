@@ -91,7 +91,7 @@ func windowsError(err error) error {
 }
 
 func checkedHandle(dir *os.File, name string, access, share, options uint32) (windows.Handle, error) {
-	handle, err := relativeHandle(dir, name, access, share, windows.FILE_OPEN, options, nil)
+	handle, err := relativeHandle(dir, name, access|windows.FILE_READ_ATTRIBUTES, share, windows.FILE_OPEN, options, nil)
 	if err != nil {
 		return 0, err
 	}
@@ -228,7 +228,11 @@ func privateSecurity() (*windows.SECURITY_DESCRIPTOR, error) {
 	if err != nil {
 		return nil, err
 	}
-	return windows.SecurityDescriptorFromString("D:P(A;OICI;FA;;;" + u.User.Sid.String() + ")(A;OICI;FA;;;SY)")
+	dacl := "D:P(A;OICI;FA;;;SY)"
+	if !u.User.Sid.IsWellKnown(windows.WinLocalSystemSid) {
+		dacl = "D:P(A;OICI;FA;;;" + u.User.Sid.String() + ")(A;OICI;FA;;;SY)"
+	}
+	return windows.SecurityDescriptorFromString(dacl)
 }
 
 func createAt(dir *os.File, name string, _ os.FileMode) (*os.File, error) {
@@ -236,7 +240,7 @@ func createAt(dir *os.File, name string, _ os.FileMode) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	h, err := relativeHandle(dir, name, windows.GENERIC_WRITE|windows.WRITE_DAC|windows.WRITE_OWNER,
+	h, err := relativeHandle(dir, name, windows.GENERIC_WRITE|windows.FILE_READ_ATTRIBUTES|windows.WRITE_DAC|windows.WRITE_OWNER,
 		shareAll, windows.FILE_CREATE, windows.FILE_NON_DIRECTORY_FILE|windows.FILE_WRITE_THROUGH, sd)
 	if err != nil {
 		return nil, err
@@ -267,7 +271,7 @@ func privateDir(dir *os.File) error {
 		return err
 	}
 	if actual.String() != expected.String() {
-		return ErrUnsafePath
+		return fmt.Errorf("%w: unexpected private directory ACL", ErrUnsafePath)
 	}
 	return nil
 }
@@ -345,7 +349,12 @@ func publishAt(src *os.File, temp string, dst *os.File, name string, replace boo
 	err = windows.NtSetInformationFile(handle, &status, (*byte)(unsafe.Pointer(&info)),
 		uint32(unsafe.Offsetof(info.name))+info.size, windows.FileRenameInformation)
 	runtime.KeepAlive(dst)
-	return windowsError(err)
+	err = windowsError(err)
+	// NTFS can report access denied when an open destination denies deletion.
+	if replace && errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		return errors.Join(ErrConflict, err)
+	}
+	return err
 }
 
 func removeAt(dir *os.File, name string, directory bool) error {
