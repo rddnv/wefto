@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 7,
+  "revision": 8,
   "active_task": "cli-foundation",
   "tasks": [
     {
@@ -279,6 +279,81 @@
             }
           ],
           "summary": "Validated structured bootstrap, 16 batch specifications, 20 principles and 86 local links. Whitespace checks passed. Checkpoint before closure is identified by head in this evidence."
+        }
+      ]
+    },
+    {
+      "id": "initialization-adoption",
+      "batch": "03",
+      "objective": "Initialize empty and existing projects while preserving existing files on repeat runs.",
+      "acceptance": "docs/roadmap.md#batch-03",
+      "status": "blocked",
+      "completed": [],
+      "next_action": "Complete the approved Batch 02 workspace storage dependency before assigning Batch 03. Then begin 03.a with deterministic inventory and collision planning.",
+      "blockers": [
+        "The session request labeled initialization Batch 02. The approved roadmap assigns this scope to Batch 03. Batch 02 workspace storage is next and has no completed subtasks.",
+        "Initialization requires validated workspace records, path containment, writer coordination and recoverable file creation from Batch 02."
+      ],
+      "references": [
+        "docs/roadmap.md#batch-02",
+        "docs/roadmap.md#batch-03",
+        "docs/contracts/workspace.md",
+        "docs/contracts/cli.md"
+      ],
+      "evidence": [
+        {
+          "id": "prerequisite-state-check",
+          "command": "ruby tools/check-foundation.rb",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:21:07Z",
+          "head": "6a49cd001d8195d745678fbfeb6ee999626297e7",
+          "exit_code": 0,
+          "inputs": [
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "7abd7033b9c8b035e3c43148fa31d9d1d169b3d9918664da8eb70cd3ab54ac90"
+            },
+            {
+              "path": ".wefto/state.json",
+              "sha256": "16ad44250c3d41ae36c1bb35aa23cd4d7eb107587017209eed8b4d095ad23ed9"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "ce8a2c859dad6f1695e31be28476b0d7394edc981c43f41579849beeaea2eab8"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+            }
+          ],
+          "summary": "Validated the pre-session foundation at the recorded commit. This check established the canonical batch numbering and progression; it did not exercise initialization."
+        },
+        {
+          "id": "existing-cli-regression",
+          "command": "PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH go test -count=1 ./...",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T18:21:07Z",
+          "head": "6a49cd001d8195d745678fbfeb6ee999626297e7",
+          "exit_code": 0,
+          "inputs": [
+            {
+              "path": "go.mod",
+              "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+            },
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            }
+          ],
+          "summary": "Existing Batch 01 CLI tests passed. Initialization and storage acceptance checks remain pending."
         }
       ]
     }
