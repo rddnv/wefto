@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 32,
+  "revision": 33,
   "active_task": "distribution-and-release",
   "tasks": [
     {
@@ -2274,12 +2274,14 @@
         "15.b",
         "15.c"
       ],
-      "next_action": "All 16 roadmap batches (00-15) are complete and natively verified on macOS, Linux and Windows. Tag and publish a public v0.1.0 GitHub Release only when explicitly requested by the owner.",
+      "next_action": "Post-audit completion roadmap (Batches 16-23) has been planned in docs/roadmap.md and awaits owner review before beginning Batch 16.",
       "blockers": [
 
       ],
       "references": [
         "docs/roadmap.md#batch-15",
+        "docs/roadmap.md#batch-16",
+        "docs/audit-report.md",
         "docs/decisions.md#adr-006",
         "docs/release.md",
         "docs/release-notes-v0.1.0.md",
@@ -2374,5 +2376,5 @@
     }
   ],
   "checkpoint": null,
-  "next_batch": null
+  "next_batch": "16"
 }

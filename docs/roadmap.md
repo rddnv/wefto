@@ -1,6 +1,6 @@
 # Development roadmap
 
-Batch numbers are stable assignment IDs. Sections own scope and acceptance. The [active state](../.wefto/state.json) owns progress. Select a batch after its dependencies meet their Definition of Done. The first usable offline workflow ends at Batch 08. Public release preparation also requires safe updates in Batch 11. Optional capabilities can proceed independently after their listed dependencies.
+Batch numbers are stable assignment IDs. Sections own scope and acceptance. The [active state](../.wefto/state.json) owns progress. Select a batch after its dependencies meet their Definition of Done. The first usable offline workflow ends at Batch 08. Public release preparation also requires safe updates in Batch 11. Optional capabilities can proceed independently after their listed dependencies. Batches 16–23 extend this roadmap from the [final audit](audit-report.md) to close remaining requirement gaps without redesigning the offline core: Batches 16–20 and 23.b–23.c are mandatory for full v1 product and release readiness, Batches 21–22 and 23.a are optional extensions, and public module changes, signing, and release publication remain explicit owner actions.
 
 ## Rules for every batch
 
@@ -331,3 +331,163 @@ Implementation steps in resumable order:
 - `15.a` Pin toolchain, dependency provenance and target architecture matrix.
 - `15.b` Build clean artifacts and smoke-test installs and migrations on native targets.
 - `15.c` Review licensing, release notes, checksums and distribution authorization.
+
+## Batch 16
+
+**Acceptance integrity and verification freshness.** *(Mandatory product completion.)* Protect task acceptance criteria from silent weakening and close verification staleness gaps for new files, Git index edits, and skipped checks.
+
+- **Dependencies** — 07, 09.
+- **Required context** — [product](product.md), [workspace](contracts/workspace.md), [cli](contracts/cli.md), [security](security.md), [verification](verification.md), [audit](audit-report.md). Requirements R11 R12.
+- **Scope, deliverables and non-goals** — Pin the acceptance file's SHA-256 on `task start` (backward-compatible additive field), refuse `task finish` if acceptance criteria changed without reviewed re-acknowledgment, render an actual unified diff of changed protected/criteria files in `policy evaluate`, detect newly added eligible files and Git index-only modifications in `EvidenceStatus`, and support explicit `--skip ID` recording in `verify`. Keep `.wefto/policies.yaml` optional and defer autonomous policy relaxation.
+- **Interface contracts** — Additive optional `acceptance_sha256` on task records; `verify [--check ID]... [--skip ID]... [--allow-run]` records `skipped` outcomes explicitly and returns exit 5; `policy evaluate` returns structured `diffs` for altered protected files; `status` reports `stale` when eligible workspace membership or Git index identity changes after a passing check.
+- **Edge cases and security** — Symlinked or deleted acceptance files, index-only staged edits with unchanged worktree bytes, newly created untracked/tracked source files after a passing run, ignored or sensitive files (must not cause false staleness or leak into diffs), and backward compatibility with existing v1 `state.json` lacking `acceptance_sha256`.
+- **Required tests** — T07, T11, T13 via unit and compiled-executable CLI tests covering acceptance modification before `task finish`, unified criteria diff rendering, new-file and index-only staleness, explicit `--skip` exit 5, and v1 state backward compatibility.
+- **Acceptance and Definition of Done** — Editing acceptance criteria after `task start` blocks `task finish` with exit 4 and appears as an actual diff in `policy evaluate`; creating a new eligible file or staging an index-only change flips `evidence_status` to `stale`; all five outcomes are reachable via the `wefto` CLI. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record additive schema details, exact staleness rules, and diff redaction tests.
+- **Recommended capability and reasoning effort** — High-capability state/security model, high effort.
+
+Implementation steps in resumable order:
+
+- `16.a` Pin acceptance-reference digests on task start and enforce integrity on task finish.
+- `16.b` Add protected-file unified diffs to policy evaluation and optional policy gating.
+- `16.c` Detect membership additions and Git index-only changes in evidence freshness and add explicit skipped-check CLI recording.
+
+## Batch 17
+
+**Cross-agent compatibility pointers.** *(Mandatory product completion.)* Generate concise, ownership-tracked compatibility pointers only for tools that explicitly require them, while preserving the six-file default baseline.
+
+- **Dependencies** — 03, 11.
+- **Required context** — [product](product.md), [workspace](contracts/workspace.md), [cli](contracts/cli.md), [security](security.md), [audit](audit-report.md). Requirements R05 R13.
+- **Scope, deliverables and non-goals** — Implement opt-in pointer generation (`wefto compat sync --tool TOOL... [--dry-run]` and optional `init --compat TOOL...`) for concrete tool entry points (such as `CLAUDE.md`, `.github/copilot-instructions.md`, `.cursor/rules/wefto.mdc`) that reference canonical `AGENTS.md` and `.wefto/` without duplicating prose. Register generated pointers as `managed` in `manifest.json` so `update [--apply]` maintains clean pointers and preserves user-edited or pre-existing files as `project`-owned. Never generate pointers by default.
+- **Interface contracts** — `compat sync [--tool NAME]... [--dry-run]` returns `created`, `preserved`, `conflicts`, and `dry_run` using the CLI v1 envelope and exits 0/2/3/4; generated files are short English pointers tracked in `manifest.json`.
+- **Edge cases and security** — Pre-existing custom tool files (preserved byte-for-byte with `project` ownership), read-only files, linked parent directories or symlinked targets (refused with exit 4), unknown tool names (exit 2), and default `init` creating strictly six files with zero pointers.
+- **Required tests** — T01, T02, T08, T09 via workspace and compiled-executable CLI tests verifying default 6-file `init`, opt-in pointer creation, pre-existing preservation, symlink refusal, and `update [--apply]` conflict/upgrade behavior on managed pointers.
+- **Acceptance and Definition of Done** — Default `init` remains strictly six files; opt-in compatibility pointers point to `AGENTS.md` without duplicating instructions, are tracked in `manifest.json`, and interoperate safely with `update` and `doctor`. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record supported compatibility target IDs, exact pointer templates, and manifest ownership behavior.
+- **Recommended capability and reasoning effort** — Efficient Go coding model, medium effort.
+
+Implementation steps in resumable order:
+
+- `17.a` Define opt-in compatibility target templates and safe ownership planning.
+- `17.b` Implement `compat sync` and `init --compat` CLI wiring with manifest tracking.
+- `17.c` Integrate managed pointers with `update [--apply]` and verify edge cases end-to-end.
+
+## Batch 18
+
+**Persistent memory authoring and progressive skill context.** *(Mandatory product completion.)* Provide atomic CLI memory authoring, reviewed consolidation apply, task reference management, and budgeted skill discovery inside handoff packets.
+
+- **Dependencies** — 04, 06, 10.
+- **Required context** — [product](product.md), [workspace](contracts/workspace.md), [continuity](contracts/continuity.md), [cli](contracts/cli.md), [security](security.md), [audit](audit-report.md). Requirements R05 R06 R07.
+- **Scope, deliverables and non-goals** — Add `wefto memory add` (validated classification, topic, claim, source, review trigger written atomically under workspace lock), `wefto memory consolidate --apply` (applies only reviewed non-conflicting deduplications and supersessions while preserving every source and leaving conflicts untouched), repeatable `--ref REF` and optional `--batch ID` flags on `task start`/`task advance`, and a compact budgeted Agent Skills metadata index inside `context export` and `resume` packets. Defer automatic skill script execution and semantic memory search.
+- **Interface contracts** — `memory add --class KIND --topic TEXT --claim TEXT --source REF --review TEXT` returns the formatted entry; `memory consolidate [--apply]` defaults to read-only preview and requires `--apply` to mutate `.wefto/memory.md` atomically; `context export` and `resume` include discovered valid skill names, descriptions, and paths only within the requested byte budget.
+- **Edge cases and security** — Preserving arbitrary manual Markdown prose around structured bullets in `.wefto/memory.md`, concurrent writers, missing provenance/review trigger (exit 2), unresolved conflicts during `--apply` (left intact and reported), symlinked or malformed `SKILL.md` excluded from packets, secret filtering, and strict UTF-8 byte-budget enforcement.
+- **Required tests** — T03, T06, T08 via workspace and compiled-executable CLI tests verifying atomic `memory add`, `memory consolidate --apply` before/after provenance and conflict preservation, task `--ref` persistence, and deterministic budgeted packets with and without workspace skills.
+- **Acceptance and Definition of Done** — Users and agents can author durable lessons, apply safe memory consolidations without losing provenance or manual prose, attach task references via CLI, and receive compact progressive skill metadata inside bounded handoff packets. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record CLI grammar additions, sample consolidation diffs, and byte-budget impact on pinned packets.
+- **Recommended capability and reasoning effort** — High-capability state/context model, high effort.
+
+Implementation steps in resumable order:
+
+- `18.a` Implement atomic `memory add` and reviewed `memory consolidate --apply` preserving prose and provenance.
+- `18.b` Add repeatable `--ref` and optional `--batch` flags to task commands.
+- `18.c` Surface budgeted progressive skill metadata in `context export` and `resume` and test end-to-end.
+
+## Batch 19
+
+**Full self-hosting on Wefto.** *(Mandatory product completion.)* Operate Wefto's own repository workflow through accepted Wefto commands instead of manual-only bootstrap workarounds.
+
+- **Dependencies** — 16, 18.
+- **Required context** — [AGENTS](../AGENTS.md), [workspace](contracts/workspace.md), [cli](contracts/cli.md), [verification](verification.md), [audit](audit-report.md). Requirements R04 R06 R11 R13.
+- **Scope, deliverables and non-goals** — Configure Wefto's own `.wefto/config.yaml` with real argv-based checks (`gofmt`, `go vet`, `go test`, foundation validator) and `.wefto/policies.yaml` for protected repository files, update `tools/check-foundation.rb` to validate live v1 persisted `checkpoint` objects (lifting the pre-Batch-05 `checkpoint.nil?` rule), and exercise `status`, `task`, `checkpoint`, `resume`, `context export`, `verify --allow-run`, `policy evaluate`, and `doctor` directly on this checkout. Request explicit owner approval before altering any protected rule in `AGENTS.md`.
+- **Interface contracts** — Existing CLI v1 and workspace v1 contracts; no schema version bump required.
+- **Edge cases and security** — Preserving existing Git history and dirty worktree edits, ensuring configured repository checks respect offline/stripped-env constraints (`GOTOOLCHAIN=local`, `GOPROXY=off` where needed without leaking secrets), and keeping `tools/check-foundation.rb` and `wefto doctor` in full agreement.
+- **Required tests** — Self-hosted end-to-end regression suite plus executing real `wefto doctor`, `wefto status`, `wefto checkpoint`, `wefto resume`, `wefto context export`, `wefto verify --allow-run`, and `ruby tools/check-foundation.rb` against this repository checkout.
+- **Acceptance and Definition of Done** — Wefto tracks an active task, persisted checkpoint, attributed `verify --allow-run` evidence, and budgeted handoff on its own checkout while `wefto doctor` and `ruby tools/check-foundation.rb` both exit 0. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Document adopted self-hosted commands, configured check IDs, and any remaining manual bootstrap steps.
+- **Recommended capability and reasoning effort** — High-capability integration/systems model, high effort.
+
+Implementation steps in resumable order:
+
+- `19.a` Configure repository `.wefto/config.yaml` checks and `.wefto/policies.yaml` protected rules.
+- `19.b` Update `tools/check-foundation.rb` to validate live persisted checkpoints alongside bootstrap invariants.
+- `19.c` Execute and verify the full self-hosted CLI workflow on this checkout and document adopted commands.
+
+## Batch 20
+
+**Independent review persistence and CLI wiring for evaluation and release.** *(Mandatory product completion.)* Expose existing internal evaluation and release libraries through the `wefto` CLI and persist traceable review history for protected changes.
+
+- **Dependencies** — 13, 15, 16.
+- **Required context** — [product](product.md), [architecture](architecture.md), [contracts/cli.md](contracts/cli.md), [contracts/workspace.md](contracts/workspace.md), [verification](verification.md), [audit](audit-report.md). Requirements R01 R10 R14.
+- **Scope, deliverables and non-goals** — Add persistent review records under `.wefto/reviews/` via `wefto review record` and `wefto review list` (bound to reviewer, criteria reference, snapshot, evidence IDs, decision, and limitations) and surface recorded review status in `policy evaluate` and `resume`; wire `wefto eval aggregate --input FILE [--threshold N]` over `internal/eval`; wire `wefto release build --version VER --out DIR [--target OS/ARCH]...` and `wefto release verify --dir DIR` over `internal/release`. Keep all commands offline and defer remote release uploading.
+- **Interface contracts** — `review record|list`, `eval aggregate`, and `release build|verify` conform to CLI v1 global flags, text/JSON envelopes, stdout/stderr separation, and exit codes 0/1/2/3/4.
+- **Edge cases and security** — Contained relative paths for `.wefto/reviews/`, strict JSON validation rejecting duplicate keys and invalid findings, rejecting malformed trial files or tampered archives (non-zero exit), and zero secret leakage in review/eval output.
+- **Required tests** — T08, T11, T13 via compiled-executable CLI tests covering `review record`/`list` integrated with `policy evaluate`, `eval aggregate` determinism and disagreement reporting, and `release build`/`verify` end-to-end through the `wefto` binary.
+- **Acceptance and Definition of Done** — Every capability in `internal/eval` and `internal/release` is usable and verified end-to-end through the `wefto` executable, and protected-change evaluations reflect persisted review history. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record new CLI command contracts, review record schema, and tested binary invocations.
+- **Recommended capability and reasoning effort** — High-capability architecture/CLI model, high effort.
+
+Implementation steps in resumable order:
+
+- `20.a` Implement persistent `.wefto/reviews/` storage, `wefto review record|list`, and policy-review surfacing.
+- `20.b` Wire `wefto eval aggregate` and `wefto release build|verify` into the CLI dispatcher.
+- `20.c` Verify all new subcommands end-to-end through the compiled executable in text and JSON modes.
+
+## Batch 21
+
+**Working optional MCP and ACP stdio protocol transports.** *(Optional extension.)* Turn the in-process MCP and ACP request handlers into real, opt-in JSON-RPC 2.0 stdio protocol servers without adding runtime dependencies or expanding default authority.
+
+- **Dependencies** — 12, 18.
+- **Required context** — [architecture](architecture.md), [cli](contracts/cli.md), [continuity](contracts/continuity.md), [security](security.md), [audit](audit-report.md). Requirements R03 R14.
+- **Scope, deliverables and non-goals** — Implement `wefto mcp serve` (pinned MCP `2025-03-26` JSON-RPC 2.0 over stdio) and `wefto acp serve` (pinned ACP `0.1` JSON-RPC 2.0 over stdio), gated strictly by `.wefto/config.yaml` `integrations`, exposing read-only workspace status, resume/handoff, budgeted context export, skill metadata, and resource reads. Mutations and external command execution remain disabled by default. Defer networked HTTP/SSE transports and cloud relays.
+- **Interface contracts** — Standard JSON-RPC 2.0 request/response/error framing on stdin/stdout with diagnostics on stderr only; independent MCP and ACP server loops sharing core workspace read snapshots; explicit denial errors for disabled adapters, unsupported protocol versions, and unauthorized methods.
+- **Edge cases and security** — Malformed JSON-RPC frames, oversized frames (bounded reader), unknown/mutating methods, protocol version mismatch, concurrent client disconnects/EOF, secret redaction in responses, and verifying offline CLI commands work identically when both adapters are disabled.
+- **Required tests** — Subprocess wire-protocol conformance tests driving the compiled `wefto mcp serve` and `wefto acp serve` binaries over real pipes (handshake, tool/resource/session calls, denial paths, disconnect cleanup, and zero workspace mutation).
+- **Acceptance and Definition of Done** — Real external-process stdio clients complete JSON-RPC 2.0 sessions against both `wefto mcp serve` and `wefto acp serve`, receive deterministic budgeted responses and explicit denials, and leave the offline core completely independent. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record pinned protocol versions, supported JSON-RPC methods, framing limits, and subprocess conformance transcripts.
+- **Recommended capability and reasoning effort** — High-capability protocol/security model, high effort.
+
+Implementation steps in resumable order:
+
+- `21.a` Implement bounded JSON-RPC 2.0 stdio transport framing and error mapping using the Go standard library.
+- `21.b` Wire `wefto mcp serve` and `wefto acp serve` over core read-only workspace operations with opt-in gating.
+- `21.c` Run real subprocess wire-protocol conformance and security-denial tests across platforms.
+
+## Batch 22
+
+**Parallel development CLI and Git worktree utilities.** *(Optional extension.)* Expose isolated parallel work-area management through the `wefto` CLI with native Git worktree support and safe non-Git fallback.
+
+- **Dependencies** — 14, 16.
+- **Required context** — [architecture](architecture.md), [workspace](contracts/workspace.md), [cli](contracts/cli.md), [security](security.md), [audit](audit-report.md). Requirements R08 R14.
+- **Scope, deliverables and non-goals** — Implement `wefto parallel assign`, `wefto parallel list`, `wefto parallel reconcile`, and `wefto parallel cancel`, using inert `git worktree add --detach` / `git worktree remove` when inside a Git repository and isolated owned-file directory separation in non-Git workspaces, persisting assignment metadata under `.wefto/parallel/`. Keep conflict reconciliation human-reviewed; defer automatic conflict merging and OS process sandboxing.
+- **Interface contracts** — Parallel CLI subcommands return structured JSON/text with `worker_id`, `task_id`, `isolated_workspace`, `owned_paths`, `base_revision`, `isolation_mode` (`git_worktree` or `directory_copy`), explicit non-sandbox `os_isolation` notice, and `accepted`/`conflicts` reconciliation results.
+- **Edge cases and security** — Dirty parent checkout, shared Git refs (always detached worktrees with hooks disabled), overlapping path ownership (exit 4), out-of-scope worker edits, stale parent base revision, crashed worker `.wefto-transaction`, and cancellation leaving parent working tree and Git index byte-for-byte untouched.
+- **Required tests** — End-to-end compiled-executable CLI tests in both Git and non-Git fixtures exercising concurrent workers, overlapping edits, out-of-scope edits, stale base, crashed worker detection, and safe cancellation.
+- **Acceptance and Definition of Done** — Parallel worktrees/directories are created, listed, reconciled, and cancelled end-to-end through `wefto parallel`, conflicts never auto-merge, and parent uncommitted work always survives intact. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Record worktree vs non-Git behavior, hook-neutralization flags, and reconciliation conflict fixtures.
+- **Recommended capability and reasoning effort** — High-capability concurrency/systems model, high effort.
+
+Implementation steps in resumable order:
+
+- `22.a` Add inert Git worktree provisioning/teardown and `.wefto/parallel/` assignment persistence.
+- `22.b` Wire `wefto parallel assign|list|reconcile|cancel` into the CLI with text and JSON contracts.
+- `22.c` Verify concurrent worktree, conflict, crash, and cancellation scenarios end-to-end via the compiled binary.
+
+## Batch 23
+
+**Empirical benchmarks, documentation reconciliation and public release readiness.** *(Optional empirical study in 23.a; mandatory contract parity and release readiness in 23.b–23.c; public module change and release publishing remain owner-controlled actions.)*
+
+- **Dependencies** — 19, 20, 21, 22.
+- **Required context** — [product](product.md), [decisions](decisions.md), [cli](contracts/cli.md), [verification](verification.md), [release](release.md), [audit](audit-report.md). Requirements R01 R14.
+- **Scope, deliverables and non-goals** — Pin reproducible empirical benchmark fixtures and run consented baseline-vs-Wefto paired trials scored through `wefto eval aggregate` (`23.a`, optional); reconcile [cli.md](contracts/cli.md) Operations table, [architecture.md](architecture.md), [verification.md](verification.md), and [README.md](../README.md) with every implemented CLI command and resolve the public Go module path in `go.mod` with explicit owner approval (`23.b`, mandatory); run the full native CI matrix, produce verified release archives via `wefto release build` + `wefto release verify`, update [release-notes-v0.1.0.md](release-notes-v0.1.0.md), and stop at the owner publication gate (`23.c`, mandatory + owner action). Never fabricate benchmark scores or publish tags/archives without explicit owner authorization.
+- **Interface contracts** — Every implemented CLI command has a canonical row in [cli.md](contracts/cli.md); benchmark reports distinguish deterministic software outcomes from empirical agent scores; release manifests reflect the owner-approved module path and verified target matrix.
+- **Edge cases and security** — Incomplete/unavailable model trials recorded honestly in denominators, synthetic-only benchmark fixtures with zero private credentials, explicit disclosure of any target architecture lacking native execution (such as `linux/arm64` if no native runner is available), and zero unapproved remote tags/uploads.
+- **Required tests** — Full `go test -count=1 -v ./...` and `-race` regression suite, `wefto release build` + `wefto release verify` smoke checks, native GitHub Actions matrix on all claimed release targets, `ruby tools/check-foundation.rb`, and `wefto doctor`.
+- **Acceptance and Definition of Done** — All implemented CLI commands match [cli.md](contracts/cli.md) 1:1, `go.mod` carries the owner-approved public module identity, native CI passes on all claimed targets, release artifacts verify cleanly through `wefto release verify`, empirical results (when run) are reproducible from raw records with honest limitations, and public release publishing is ready for explicit owner sign-off. Apply the shared completion rules above.
+- **Checkpoint and handoff** — Publish final audit-closure summary, CI run/job URLs, release artifact digests, empirical benchmark limitations, and explicit owner authorization checklist for tagging/publishing `v0.1.0`.
+- **Recommended capability and reasoning effort** — High-capability integration/release review model, high effort.
+
+Implementation steps in resumable order:
+
+- `23.a` Pin reproducible benchmark fixtures and run consented paired baseline-vs-Wefto trials scored via `wefto eval aggregate`.
+- `23.b` Reconcile all CLI/architecture/verification docs with implemented commands and apply the owner-approved public Go module path.
+- `23.c` Run the native CI matrix, build and verify `v0.1.0` archives via `wefto release`, and hand off final publication authorization to the owner.

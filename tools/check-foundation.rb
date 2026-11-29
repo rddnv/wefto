@@ -117,7 +117,7 @@ end
 roadmap = project_file("docs/roadmap.md").read
 parts = roadmap.split(/^## Batch (\d\d)\s*$/).drop(1)
 batches = parts.each_slice(2).to_h
-check(parts.size == 2 * batches.size && batches.keys == (0..15).map { |n| "%02d" % n }, "Batch IDs/order")
+check(parts.size == 2 * batches.size && batches.size >= 16 && batches.keys == (0...batches.size).map { |n| "%02d" % n }, "Batch IDs/order")
 steps = {}
 batches.each do |id, body|
   %w[Dependencies Required\ context Scope,\ deliverables\ and\ non-goals Interface\ contracts Edge\ cases\ and\ security Required\ tests Acceptance\ and\ Definition\ of\ Done Checkpoint\ and\ handoff Recommended\ capability\ and\ reasoning\ effort].each do |field|
