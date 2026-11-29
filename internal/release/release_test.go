@@ -27,7 +27,7 @@ func TestBuildReleaseMatrixChecksumsAndSmokeInstall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(manifest.Artifacts) != len(SupportedTargets) || manifest.PublishAuthorized || !strings.Contains(manifest.LicenseStatus, "pending_owner_approval") {
+	if len(manifest.Artifacts) != len(SupportedTargets) || manifest.PublishAuthorized || !strings.HasPrefix(manifest.LicenseStatus, "Apache-2.0") {
 		t.Fatalf("unexpected release manifest: %+v", manifest)
 	}
 	if err := VerifyChecksums(outDir, manifest); err != nil {

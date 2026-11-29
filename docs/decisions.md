@@ -24,7 +24,7 @@ Accepted direction comes from the product owner's initialization brief. Specifie
 
 ## ADR-006
 
-**Distribution license · Proposed, owner decision pending.** Context: public open-source distribution is approved, and a release needs an explicit license. Alternatives: Apache 2.0 or another owner-selected open-source license. Proposed approach: Apache 2.0. Evidence: the owner named it as the proposal. Trade-off: license selection determines downstream rights and obligations. Consequence: keep release licensing pending and obtain explicit approval before adding license text or publishing.
+**Distribution license · Accepted by owner (Apache 2.0).** Context: public open-source distribution is approved, and a release needs an explicit license. Alternatives: Apache 2.0 or another owner-selected open-source license. Selected: Apache License 2.0. Evidence: explicit owner approval during Batch 15 (`15.c`). Trade-off: Apache 2.0 provides explicit patent grant and permissive redistribution terms with attribution/notice preservation. Consequence: [LICENSE](../LICENSE) is committed at the repository root and referenced by release manifests; public tagging and archive publishing remain explicit owner actions.
 
 ## ADR-007
 

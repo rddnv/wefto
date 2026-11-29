@@ -70,7 +70,7 @@ func BuildArtifacts(repoRoot, outDir, version string, targets []Target) (Release
 		SchemaVersion:     1,
 		Version:           version,
 		GoVersion:         runtime.Version(),
-		LicenseStatus:     "pending_owner_approval (docs/decisions.md#adr-006)",
+		LicenseStatus:     "Apache-2.0 (docs/decisions.md#adr-006)",
 		PublishAuthorized: false,
 		Artifacts:         make([]Artifact, 0, len(targets)),
 	}

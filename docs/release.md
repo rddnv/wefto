@@ -45,10 +45,10 @@ Get-FileHash wefto_VERSION_windows_amd64.zip -Algorithm SHA256
 
 Remove the `wefto` binary from your `PATH`. Project `.wefto/` metadata and documentation remain intact as plain Markdown, JSON, and YAML files unless you explicitly delete them.
 
-## Pending owner release gates
+## Release governance
 
-Public publishing and licensing remain explicit owner actions per [ADR-006](decisions.md#adr-006):
+Licensing and publication status per [ADR-006](decisions.md#adr-006):
 
-1. **License approval (ADR-006)**: confirm Apache 2.0 (or another license) before adding `LICENSE` text or publishing artifacts.
+1. **License (ADR-006)**: **Accepted (Apache 2.0)** — [LICENSE](../LICENSE) is included at the repository root.
 2. **Native target qualification**: run the uncached Go suite (including `internal/release`) natively on macOS, Linux, and Windows via [Storage acceptance](../.github/workflows/storage.yml) before claiming support for each published target.
-3. **Publication authorization**: tag, push, and upload release archives only after explicit owner approval.
+3. **Publication authorization**: tag, push release tags, and upload release archives only after explicit owner approval. See [v0.1.0 release notes](release-notes-v0.1.0.md).

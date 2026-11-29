@@ -19,4 +19,4 @@ Begin Wefto development at [AGENTS.md](AGENTS.md).
 
 Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), [batch roadmap](docs/roadmap.md), or [release guide](docs/release.md) according to your task. The foundation check is documented in [verification](docs/verification.md).
 
-Public open-source distribution is approved. Apache 2.0 awaits the owner's license decision in the [decision records](docs/decisions.md#adr-006).
+Wefto is licensed under the Apache License 2.0 ([LICENSE](LICENSE), approved in [ADR-006](docs/decisions.md#adr-006)).
