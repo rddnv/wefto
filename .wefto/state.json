@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 28,
-  "active_task": "optional-integrations",
+  "revision": 29,
+  "active_task": "evaluation-and-benchmarking",
   "tasks": [
     {
       "id": "foundation",
@@ -2133,8 +2133,57 @@
           ]
         }
       ]
+    },
+    {
+      "id": "evaluation-and-benchmarking",
+      "batch": "13",
+      "objective": "Assess continuation, cost and reliability against reproducible baselines.",
+      "acceptance": "docs/roadmap.md#batch-13",
+      "status": "complete",
+      "completed": [
+        "13.a",
+        "13.b",
+        "13.c"
+      ],
+      "next_action": "When assigned Batch 14, implement explicitly scoped isolated parallel work areas with separate locks/state and conflict-preserving reconciliation.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-13",
+        "docs/roadmap.md#batch-14",
+        "docs/product.md",
+        "docs/verification.md#evaluation-and-benchmarking-checks",
+        "docs/contracts/continuity.md"
+      ],
+      "evidence": [
+        {
+          "id": "eval-scoring-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval && go test -race -count=1 ./internal/eval && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 eval.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:49:48Z",
+          "head": "d64f12f0a0cbbb23684b6a19033a5704c4418106",
+          "inputs": [
+            {
+              "path": "internal/eval/eval.go",
+              "sha256": "c3d9ec4950ebd253201dc13b8b5abcd4dd94a8dbfd1983ce9c59f6afb12090b5"
+            },
+            {
+              "path": "internal/eval/eval_test.go",
+              "sha256": "3abfc0c252a09f4e919ccaabeee63dfdd352b9c04b45bc06a67cbc2c3d557c61"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "ed2c99cc66432afa0f59a844ca07577400f43f8accf040e88108f0f2ef4e1ecc"
+            }
+          ],
+          "summary": "Verified deterministic reproducible JSON scoring from raw trial records, separation of software outcomes from agent-performance observations, accurate denominators with missing scores, mixed-budget warnings, inter-reviewer disagreement detection, independent review input validation, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+          "limitations": [
+            "Only synthetic fixture trials were executed; no live multi-provider empirical effectiveness claim is made."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "13"
+  "next_batch": "14"
 }
