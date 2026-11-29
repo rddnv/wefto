@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "active_task": "foundation",
+  "tasks": [
+    {
+      "id": "foundation",
+      "batch": "00",
+      "objective": "Establish the self-hosted engineering foundation.",
+      "acceptance": "docs/roadmap.md#batch-00",
+      "status": "in_progress",
+      "completed": [
+        "00.a"
+      ],
+      "next_action": "Write the product, architecture, and interface contracts (00.b).",
+      "blockers": [],
+      "references": [
+        "AGENTS.md"
+      ],
+      "evidence": []
+    }
+  ],
+  "checkpoint": null,
+  "next_batch": null
+}

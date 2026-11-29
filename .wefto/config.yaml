@@ -1,0 +1,5 @@
+schema_version: 1
+context_budget_bytes: 16384
+stack_overrides: {}
+checks: []
+integrations: []

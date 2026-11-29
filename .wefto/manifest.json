@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "formats": {
+    "config": 1,
+    "state": 1,
+    "memory": 1
+  },
+  "files": {
+    "AGENTS.md": {
+      "ownership": "project"
+    },
+    "README.md": {
+      "ownership": "project"
+    },
+    ".wefto/config.yaml": {
+      "ownership": "project"
+    },
+    ".wefto/state.json": {
+      "ownership": "project"
+    },
+    ".wefto/memory.md": {
+      "ownership": "project"
+    },
+    ".wefto/manifest.json": {
+      "ownership": "project"
+    }
+  },
+  "migration": null
+}
