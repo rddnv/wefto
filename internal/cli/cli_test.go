@@ -174,6 +174,9 @@ func TestExecutable(t *testing.T) {
 	t.Run("update CLI contracts", func(t *testing.T) {
 		testUpdateCLI(t, bin)
 	})
+	t.Run("compat CLI contracts", func(t *testing.T) {
+		testCompatCLI(t, bin)
+	})
 }
 
 type brokenWriter struct{}

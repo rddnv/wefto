@@ -74,12 +74,21 @@ func (w *Workspace) Update(apply bool) (UpdateResult, error) {
 	nextManifest := cloneManifest(records.Manifest)
 	var fileChanges []Change
 
-	for _, docPath := range projectDocs {
+	manifestPaths := make([]string, 0, len(records.Manifest.Files))
+	for p := range records.Manifest.Files {
+		manifestPaths = append(manifestPaths, p)
+	}
+	slices.Sort(manifestPaths)
+
+	for _, docPath := range manifestPaths {
 		owner, listed := records.Manifest.Files[docPath]
 		if !listed || owner.Kind != "managed" || owner.Baseline == nil {
 			continue
 		}
-		targetTemplate := bundledTemplate(docPath)
+		targetTemplate, ok := bundledTemplateForPath(docPath)
+		if !ok {
+			continue
+		}
 		targetDigest := digest([]byte(targetTemplate))
 		liveStamp, err := w.Inspect(docPath)
 		if err != nil {
@@ -191,17 +200,16 @@ func (w *Workspace) authorizePendingUpdateIntent(observed Intent) (Intent, bool)
 		return Intent{}, false
 	}
 	for _, c := range observed.Changes {
-		switch c.Path {
-		case "AGENTS.md", "README.md":
-			if observed.Operation != updateOperation || c.After != digest([]byte(bundledTemplate(c.Path))) {
-				return Intent{}, false
-			}
-		case ConfigPath, StatePath, ManifestPath:
+		switch {
+		case c.Path == ConfigPath || c.Path == StatePath || c.Path == ManifestPath:
 			if c.Before == "" || c.After == "" {
 				return Intent{}, false
 			}
 		default:
-			return Intent{}, false
+			tmpl, ok := bundledTemplateForPath(c.Path)
+			if !ok || observed.Operation != updateOperation || c.After != digest([]byte(tmpl)) {
+				return Intent{}, false
+			}
 		}
 		// Verify current live file matches either Before or After (never divergent user bytes).
 		live, err := w.Inspect(c.Path)
@@ -284,13 +292,6 @@ func (w *Workspace) planOrApplyV0Migration(apply bool, manifestRaw []byte, manif
 	}
 	res.Applied = true
 	return res, nil
-}
-
-func bundledTemplate(docPath string) string {
-	if docPath == "AGENTS.md" {
-		return initialAgents
-	}
-	return initialReadme
 }
 
 func cloneManifest(m Manifest) Manifest {

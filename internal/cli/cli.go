@@ -12,7 +12,8 @@ const helpText = `Wefto — Different agents. One continuous thread.
 
 Usage:
   wefto [--workspace DIR] [--json] [--help | --version]
-  wefto [--workspace DIR] [--json] init [--dry-run]
+  wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...
+  wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]
   wefto [--workspace DIR] [--json] status
   wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
   wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
@@ -48,6 +49,7 @@ type options struct {
 	riskOverride   *string
 	skillName      string
 	applyUpdate    bool
+	compatTools    []string
 }
 
 type result struct {
@@ -69,7 +71,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update", "adapter":
+		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update", "adapter":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -93,6 +95,9 @@ func parse(args []string) (options, string) {
 		case "init":
 			opts.command = "init"
 			return parseInit(opts, args[i+1:])
+		case "compat":
+			opts.command = "compat"
+			return parseCompat(opts, args[i+1:])
 		case "status":
 			opts.command = "status"
 			return parseStatus(opts, args[i+1:])
@@ -156,6 +161,9 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		output = opts.helpText
 	} else if opts.command == "init" {
 		r.Data, output, r.Error, exit = runInit(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "compat sync" {
+		r.Data, output, r.Error, exit = runCompatSync(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "status" {
 		r.Data, output, r.Error, exit = runStatus(opts)

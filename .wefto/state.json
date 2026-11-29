@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 34,
-  "active_task": "acceptance-integrity-and-freshness",
+  "revision": 35,
+  "active_task": "cross-agent-compatibility-pointers",
   "tasks": [
     {
       "id": "foundation",
@@ -2470,8 +2470,80 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cross-agent-compatibility-pointers",
+      "batch": "17",
+      "objective": "Generate concise, ownership-tracked compatibility pointers only for tools that explicitly require them while preserving the six-file default baseline.",
+      "acceptance": "docs/roadmap.md#batch-17",
+      "status": "complete",
+      "completed": [
+        "17.a",
+        "17.b",
+        "17.c"
+      ],
+      "next_action": "When assigned Batch 18, read docs/roadmap.md#batch-18, docs/contracts/workspace.md, docs/contracts/continuity.md and docs/contracts/cli.md. Start 18.a by implementing atomic memory add and reviewed memory consolidate --apply.",
+      "blockers": [
+
+      ],
+      "references": [
+        "docs/roadmap.md#batch-17",
+        "docs/roadmap.md#batch-18",
+        "docs/contracts/workspace.md",
+        "docs/contracts/cli.md",
+        "docs/security.md",
+        "docs/audit-report.md"
+      ],
+      "evidence": [
+        {
+          "id": "batch-17-compat-pointers-and-update",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./internal/cli ./internal/workspace && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T21:39:20Z",
+          "head": "49e5bfa805ca2eb75714039663b4a92412407981",
+          "inputs": [
+            {
+              "path": "internal/workspace/compat.go",
+              "sha256": "dbf937918e7c0c1aa6e8d71557fd28e61dc58783e0ad41b6519769b362874535"
+            },
+            {
+              "path": "internal/workspace/compat_test.go",
+              "sha256": "5e7929b83e0a45cc9ea7289468d083da00f381618bf144dbe70428c5db0b57af"
+            },
+            {
+              "path": "internal/workspace/update.go",
+              "sha256": "dc4f4785ca09bfafde73213cbf1f52f02936e7e4ef77077138232024a5a99d16"
+            },
+            {
+              "path": "internal/cli/compat.go",
+              "sha256": "42246328c05ea92fe4f9a1955b1c652b8ab8431fb75718092d343a4d082100cb"
+            },
+            {
+              "path": "internal/cli/compat_test.go",
+              "sha256": "60d903b1402b4912651602e3872e17b26bb44ce9c4a90eea7c2b2ea7192f7778"
+            },
+            {
+              "path": "internal/cli/init.go",
+              "sha256": "ee337b93c769fd24c461652e0fa9d1ccf69f5e7e32e552e9a7b44fb2e48b4d35"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "887d5a21099c47839ca962000622cf301aa95aa437c1b17fb7b31bf008eff9a1"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "adf9436b2ee6253249ade1516f8c7b4ff31edbbee7ea80b20fba102c87a6b5bb"
+            }
+          ],
+          "summary": "Implemented opt-in compatibility pointer generation (claude -> CLAUDE.md, copilot -> .github/copilot-instructions.md, cursor -> .cursor/rules/wefto.mdc) via wefto compat sync and wefto init --compat with manifest ownership tracking, symlink parent refusal, byte-for-byte preservation of pre-existing custom files, and update [--apply] template upgrade/conflict integration while preserving the strictly 6-file default init baseline.",
+          "limitations": [
+            "Windows symlink-parent test is skipped on Windows fixtures due to privilege requirements; openAt/checkVolume symlink and reparse-point defenses remain active on Windows."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "17"
+  "next_batch": "18"
 }

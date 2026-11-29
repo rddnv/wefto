@@ -4,27 +4,45 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"wefto/internal/workspace"
 )
 
-const initHelpText = "Usage:\n  wefto [--workspace DIR] [--json] init [--dry-run]\n\nInitialize an existing directory or adopt a project in place.\nUse --dry-run to preview changes.\n"
+const initHelpText = "Usage:\n  wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...\n\nInitialize an existing directory or adopt a project in place.\nUse --dry-run to preview changes. Optional --compat generates tool pointers (claude, copilot, cursor).\n"
 
 func parseInit(opts options, args []string) (options, string) {
-	switch {
-	case len(args) == 0:
-	case len(args) == 1 && args[0] == "--dry-run":
-		opts.dryRun = true
-	case len(args) == 1 && args[0] == "--help":
+	if len(args) == 1 && args[0] == "--help" {
 		opts.helpText = initHelpText
-	default:
-		return opts, "Invalid init options. Use wefto init --help."
+		return opts, ""
+	}
+	for i := 0; i < len(args); i++ {
+		switch args[i] {
+		case "--dry-run":
+			if opts.dryRun {
+				return opts, "An option was repeated."
+			}
+			opts.dryRun = true
+		case "--compat":
+			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "--") {
+				return opts, "The compat option requires a supported tool name (claude, copilot, cursor)."
+			}
+			i++
+			opts.compatTools = append(opts.compatTools, args[i])
+		default:
+			return opts, "Invalid init options. Use wefto init --help."
+		}
 	}
 	return opts, ""
 }
 
 func runInit(opts options) (map[string]any, string, *failure, int) {
+	if len(opts.compatTools) > 0 {
+		if _, err := workspace.ValidateCompatTools(opts.compatTools); err != nil {
+			return nil, "", &failure{"usage_error", "Unknown compatibility tool. Supported tools: claude, copilot, cursor."}, 2
+		}
+	}
 	target := opts.workspace
 	if target == "" {
 		target = "."
@@ -36,6 +54,17 @@ func runInit(opts options) (map[string]any, string, *failure, int) {
 	}
 	defer w.Close()
 	plan, err := w.Init(opts.dryRun)
+	if err == nil && len(opts.compatTools) > 0 {
+		var compatRes workspace.CompatResult
+		if opts.dryRun {
+			compatRes, err = w.PreviewCompat(opts.compatTools)
+		} else {
+			compatRes, err = w.SyncCompat(opts.compatTools, false)
+		}
+		plan.Created = appendUniqueSorted(plan.Created, compatRes.Created)
+		plan.Preserved = appendUniqueSorted(plan.Preserved, compatRes.Preserved)
+		plan.Conflicts = appendUniqueSorted(plan.Conflicts, compatRes.Conflicts)
+	}
 	data := map[string]any{
 		"created": plan.Created, "preserved": plan.Preserved, "conflicts": plan.Conflicts,
 		"dry_run": plan.DryRun, "stack": plan.Stack,
@@ -73,6 +102,17 @@ func runInit(opts options) (map[string]any, string, *failure, int) {
 		return data, out.String(), failure, exit
 	}
 	return data, out.String(), nil, 0
+}
+
+func appendUniqueSorted(base []string, extra []string) []string {
+	out := slices.Clone(base)
+	for _, item := range extra {
+		if !slices.Contains(out, item) {
+			out = append(out, item)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func initFailure(err error) (*failure, int) {
