@@ -249,6 +249,15 @@ func (w *Workspace) renderContextHeader(records Records, active *Task, currentGi
 	}
 	b.WriteByte('\n')
 
+	// Recorded independent reviews for the active task (when present).
+	if reviews, err := w.ListReviews(active.ID); err == nil && len(reviews) > 0 {
+		parts := make([]string, 0, len(reviews))
+		for _, r := range reviews {
+			parts = append(parts, fmt.Sprintf("%s=%s (%s)", r.ID, r.Decision, r.Reviewer))
+		}
+		fmt.Fprintf(&b, "- Reviews: %s\n", strings.Join(parts, ", "))
+	}
+
 	// Decisions / durable memory references.
 	var decisionRefs []string
 	for _, candidate := range []string{"docs/decisions.md", MemoryPath} {

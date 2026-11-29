@@ -22,6 +22,9 @@ Usage:
   wefto [--workspace DIR] [--json] verify [--check ID]... [--skip ID]... [--allow-run]
   wefto [--workspace DIR] [--json] doctor
   wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
+  wefto [--workspace DIR] [--json] review <record|list> [OPTIONS]
+  wefto [--workspace DIR] [--json] eval aggregate --input FILE [--threshold N]
+  wefto [--workspace DIR] [--json] release <build|verify> [OPTIONS]
   wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
   wefto [--workspace DIR] [--json] memory <add|consolidate> [OPTIONS]
   wefto [--workspace DIR] [--json] update [--apply]
@@ -52,6 +55,9 @@ type options struct {
 	applyMemory    bool
 	memoryEntry    memoryAddOptions
 	compatTools    []string
+	review         reviewOptions
+	eval           evalOptions
+	release        releaseOptions
 }
 
 type result struct {
@@ -73,7 +79,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update", "adapter":
+		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -124,6 +130,15 @@ func parse(args []string) (options, string) {
 		case "policy":
 			opts.command = "policy"
 			return parsePolicy(opts, args[i+1:])
+		case "review":
+			opts.command = "review"
+			return parseReview(opts, args[i+1:])
+		case "eval":
+			opts.command = "eval"
+			return parseEval(opts, args[i+1:])
+		case "release":
+			opts.command = "release"
+			return parseRelease(opts, args[i+1:])
 		case "skill":
 			opts.command = "skill"
 			return parseSkill(opts, args[i+1:])
@@ -190,6 +205,21 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "policy evaluate" {
 		r.Data, output, r.Error, exit = runPolicyEvaluate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "review record" {
+		r.Data, output, r.Error, exit = runReviewRecord(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "review list" {
+		r.Data, output, r.Error, exit = runReviewList(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "eval aggregate" {
+		r.Data, output, r.Error, exit = runEvalAggregate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "release build" {
+		r.Data, output, r.Error, exit = runReleaseBuild(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "release verify" {
+		r.Data, output, r.Error, exit = runReleaseVerify(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "skill list" {
 		r.Data, output, r.Error, exit = runSkillList(opts)

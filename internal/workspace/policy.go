@@ -65,6 +65,7 @@ type PolicyEvaluation struct {
 	CriteriaChanged     bool             `json:"criteria_changed"`
 	RequiresOwnerReview bool             `json:"requires_owner_review"`
 	ReviewReasons       []string         `json:"review_reasons"`
+	Reviews             []ReviewRecord   `json:"reviews,omitempty"`
 	EvidenceStatus      string           `json:"evidence_status"`
 	Rules               []RuleEvaluation `json:"rules"`
 	Plan                []CheckPlanEntry `json:"plan,omitempty"`
@@ -193,6 +194,15 @@ func (w *Workspace) EvaluatePolicy(riskOverride *string, allowRun bool) (PolicyE
 		}
 	}
 
+	reviewTaskFilter := ""
+	if active != nil {
+		reviewTaskFilter = active.ID
+	}
+	reviews, err := w.ListReviews(reviewTaskFilter)
+	if err != nil {
+		return PolicyEvaluation{}, err
+	}
+
 	eval := PolicyEvaluation{
 		ClassifiedRisk:      classified,
 		EffectiveRisk:       effective,
@@ -203,6 +213,7 @@ func (w *Workspace) EvaluatePolicy(riskOverride *string, allowRun bool) (PolicyE
 		CriteriaChanged:     criteriaChanged,
 		RequiresOwnerReview: requiresOwner,
 		ReviewReasons:       reviewReasons,
+		Reviews:             reviews,
 		EvidenceStatus:      w.EvidenceStatus(active),
 		Rules:               make([]RuleEvaluation, 0, len(policy.Rules)),
 	}
