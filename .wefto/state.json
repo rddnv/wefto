@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 27,
-  "active_task": "updates-and-migrations",
+  "revision": 32,
+  "active_task": "distribution-and-release",
   "tasks": [
     {
       "id": "foundation",
@@ -16,7 +16,9 @@
         "00.d"
       ],
       "next_action": "When assigned Batch 01, read its roadmap section and CLI contract. Start 01.a with help and version outside any workspace. Use an efficient Go coding model at medium reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "AGENTS.md",
         "docs/roadmap.md#batch-00",
@@ -135,7 +137,9 @@
         "01.c"
       ],
       "next_action": "When assigned Batch 02, load its workspace storage, security and verification context. Begin 02.a with version-one fixture validation. Use a high-capability systems model with high reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/contracts/cli.md",
         "docs/architecture.md",
@@ -294,7 +298,9 @@
         "03.c"
       ],
       "next_action": "When assigned Batch 04, read its roadmap section, workspace, continuity and CLI contracts, and begin 04.a with task lifecycle transitions and acceptance-reference validation. Use a high-capability state-management model with high reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-02",
         "docs/roadmap.md#batch-03",
@@ -477,7 +483,9 @@
         "02.c"
       ],
       "next_action": "When assigned Batch 03, read its roadmap section and start 03.a with deterministic inventory and collision planning.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/contracts/workspace.md",
         "docs/security.md",
@@ -1379,7 +1387,9 @@
         "04.c"
       ],
       "next_action": "When assigned Batch 05, read its roadmap section, continuity, workspace, security and CLI contracts, and begin 05.a with Git and non-Git inventory capture. Use a high-capability systems model with high reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-04",
         "docs/roadmap.md#batch-05",
@@ -1492,7 +1502,9 @@
         "05.c"
       ],
       "next_action": "When assigned Batch 06, read its roadmap section, continuity, CLI and security contracts, and begin 06.a with approved candidate discovery, exclusion and deterministic ordering. Use a high-capability context-engineering model with high reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-05",
         "docs/roadmap.md#batch-06",
@@ -1610,7 +1622,9 @@
         "06.c"
       ],
       "next_action": "When assigned Batch 07, read its roadmap section, CLI, workspace, security and verification contracts, and begin 07.a with read-only doctor diagnostics and check plan resolution. Use a high-capability process/security model with high reasoning effort.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-06",
         "docs/roadmap.md#batch-07",
@@ -1711,7 +1725,9 @@
         "07.c"
       ],
       "next_action": "When assigned Batch 08, integrate initialization, tasks, checkpoint, resume, export, verify and doctor into the offline MVP acceptance matrix and begin self-hosted CLI usage.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-07",
         "docs/roadmap.md#batch-08",
@@ -1808,7 +1824,9 @@
         "08.c"
       ],
       "next_action": "When assigned Batch 09, implement change-risk classification with user override, prose vs executable policy rules, and protected-change review surfacing. Run the GitHub Actions native Linux/Windows matrix before public release.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-08",
         "docs/roadmap.md#batch-09",
@@ -1863,7 +1881,9 @@
         "09.c"
       ],
       "next_action": "When assigned Batch 10, implement Agent Skills metadata discovery, on-demand skill activation, and traceable memory consolidation previews.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-09",
         "docs/roadmap.md#batch-10",
@@ -1933,7 +1953,9 @@
         "10.c"
       ],
       "next_action": "When assigned Batch 11, read its roadmap section, workspace, CLI, security and verification contracts, and begin 11.a by pinning older and current golden workspaces for safe update and migration.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-10",
         "docs/roadmap.md#batch-11",
@@ -2008,7 +2030,9 @@
         "11.c"
       ],
       "next_action": "When assigned Batch 12, implement opt-in adapters (Spec Kit / OpenSpec read-only discovery, manual/CLI constrained-packet adapters, pinned MCP and ACP boundaries, and runner capability metadata) while keeping offline core independent.",
-      "blockers": [],
+      "blockers": [
+
+      ],
       "references": [
         "docs/roadmap.md#batch-11",
         "docs/roadmap.md#batch-12",
@@ -2069,8 +2093,286 @@
           ]
         }
       ]
+    },
+    {
+      "id": "optional-integrations",
+      "batch": "12",
+      "objective": "Extend the working core through opt-in capabilities.",
+      "acceptance": "docs/roadmap.md#batch-12",
+      "status": "complete",
+      "completed": [
+        "12.a",
+        "12.b",
+        "12.c",
+        "12.d"
+      ],
+      "next_action": "When assigned Batch 13, implement reproducible local evaluation and independent review scoring around the documented methodology.",
+      "blockers": [
+
+      ],
+      "references": [
+        "docs/roadmap.md#batch-12",
+        "docs/roadmap.md#batch-13",
+        "docs/architecture.md",
+        "docs/contracts/cli.md",
+        "docs/contracts/continuity.md",
+        "docs/security.md",
+        "docs/verification.md#optional-integration-checks"
+      ],
+      "evidence": [
+        {
+          "id": "optional-adapters-conformance",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters && go test -race -count=1 ./internal/adapters && go test -count=1 -run TestExecutable -v ./internal/cli && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 adapters.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:48:12Z",
+          "head": "8191e3b607b447a287ffa67fa1f96f84f515f8fd",
+          "inputs": [
+            {
+              "path": "internal/adapters/adapters.go",
+              "sha256": "a91790c3c21fe0196e66fd5076fb1964d89403823c4a47dec9eb652d6d877f57"
+            },
+            {
+              "path": "internal/adapters/adapters_test.go",
+              "sha256": "e1ee88bd85ce85c7c0499203e2d347efb05db666d3f02815c874d35fe1c519bc"
+            },
+            {
+              "path": "internal/cli/adapters.go",
+              "sha256": "0d8444405384d6f896ad07fd55a4f90e5e365e2ed223c03f49e7730f2d9245f0"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "fa618f94ede8b868f35a4cb3db785d4f0fcdb2c1911950cddf36061b0a286214"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "85989712ce5ba956d1f0feb4140a7a72250a6d1176323471dc65a419699f5f94"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d5a1ae8e605c1f6ce5bf2c7eefd107f7fdaa4e3a8d125206993678866f01a856"
+            }
+          ],
+          "summary": "Verified offline core usability with all adapters disabled, read-only Spec Kit and OpenSpec discovery without upstream mutation, constrained local-CLI packet export, independent pinned MCP (2025-03-26) and ACP (0.1) conformance, protocol version mismatch rejection, unauthorized mutation denial, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+          "limitations": [
+            "Live external MCP/ACP network peers and managed cloud agent runners were not exercised; adapters are qualified at their local request/response and CLI boundaries."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evaluation-and-benchmarking",
+      "batch": "13",
+      "objective": "Assess continuation, cost and reliability against reproducible baselines.",
+      "acceptance": "docs/roadmap.md#batch-13",
+      "status": "complete",
+      "completed": [
+        "13.a",
+        "13.b",
+        "13.c"
+      ],
+      "next_action": "When assigned Batch 14, implement explicitly scoped isolated parallel work areas with separate locks/state and conflict-preserving reconciliation.",
+      "blockers": [
+
+      ],
+      "references": [
+        "docs/roadmap.md#batch-13",
+        "docs/roadmap.md#batch-14",
+        "docs/product.md",
+        "docs/verification.md#evaluation-and-benchmarking-checks",
+        "docs/contracts/continuity.md"
+      ],
+      "evidence": [
+        {
+          "id": "eval-scoring-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval && go test -race -count=1 ./internal/eval && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 eval.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:49:48Z",
+          "head": "d64f12f0a0cbbb23684b6a19033a5704c4418106",
+          "inputs": [
+            {
+              "path": "internal/eval/eval.go",
+              "sha256": "c3d9ec4950ebd253201dc13b8b5abcd4dd94a8dbfd1983ce9c59f6afb12090b5"
+            },
+            {
+              "path": "internal/eval/eval_test.go",
+              "sha256": "3abfc0c252a09f4e919ccaabeee63dfdd352b9c04b45bc06a67cbc2c3d557c61"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "ed2c99cc66432afa0f59a844ca07577400f43f8accf040e88108f0f2ef4e1ecc"
+            }
+          ],
+          "summary": "Verified deterministic reproducible JSON scoring from raw trial records, separation of software outcomes from agent-performance observations, accurate denominators with missing scores, mixed-budget warnings, inter-reviewer disagreement detection, independent review input validation, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+          "limitations": [
+            "Only synthetic fixture trials were executed; no live multi-provider empirical effectiveness claim is made."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "isolated-parallel-development",
+      "batch": "14",
+      "objective": "Allow explicitly scoped parallel work while preserving canonical state.",
+      "acceptance": "docs/roadmap.md#batch-14",
+      "status": "complete",
+      "completed": [
+        "14.a",
+        "14.b",
+        "14.c"
+      ],
+      "next_action": "When assigned Batch 15, build versioned reproducible release artifacts, checksums, release manifest, install/upgrade/uninstall documentation, and local macOS smoke tests while keeping license approval (ADR-006), native Linux/Windows release-artifact checks, and public publishing under explicit owner authority.",
+      "blockers": [
+
+      ],
+      "references": [
+        "docs/roadmap.md#batch-14",
+        "docs/roadmap.md#batch-15",
+        "docs/contracts/workspace.md",
+        "docs/contracts/continuity.md",
+        "docs/security.md",
+        "docs/verification.md#isolated-parallel-development-checks"
+      ],
+      "evidence": [
+        {
+          "id": "parallel-isolation-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel && go test -race -count=1 ./internal/parallel && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 parallel.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:51:26Z",
+          "head": "356e12045ea2d09185859da5a993e75adce12c4e",
+          "inputs": [
+            {
+              "path": "internal/parallel/parallel.go",
+              "sha256": "546764eca4faa6f9dc04bd05dedd544fd8dd72c5c527ff6cee9085106c5321b1"
+            },
+            {
+              "path": "internal/parallel/parallel_test.go",
+              "sha256": "8b17589e9a5d988c8c094fdf1e8c557633a71764cd0324769c88f8da270cf763"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "8f58b5296e878ca7e877e884604ea849356d49aaad421b0485082190f65015dc"
+            }
+          ],
+          "summary": "Verified disjoint worker path ownership, separate isolated workspace state and locks, explicit non-sandbox OS isolation disclosure, conflict detection for overlapping edits, out-of-scope edits, stale parent revisions and crashed worker transactions, parent dirty-edit preservation across cancellation and reconciliation, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+          "limitations": [
+            "Directory-level separation does not sandbox processes; OS process isolation remains outside this package."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "distribution-and-release",
+      "batch": "15",
+      "objective": "Prepare reproducible native distributions and an authorized release.",
+      "acceptance": "docs/roadmap.md#batch-15",
+      "status": "complete",
+      "completed": [
+        "15.a",
+        "15.b",
+        "15.c"
+      ],
+      "next_action": "All 16 roadmap batches (00-15) are complete and natively verified on macOS, Linux and Windows. Tag and publish a public v0.1.0 GitHub Release only when explicitly requested by the owner.",
+      "blockers": [
+
+      ],
+      "references": [
+        "docs/roadmap.md#batch-15",
+        "docs/decisions.md#adr-006",
+        "docs/release.md",
+        "docs/release-notes-v0.1.0.md",
+        "LICENSE",
+        "docs/product.md",
+        "docs/security.md",
+        "docs/verification.md#distribution-and-release-checks"
+      ],
+      "evidence": [
+        {
+          "id": "release-matrix-and-macos-smoke",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 release.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:54:43Z",
+          "head": "fc95cb50b8f533d03c4e28de76a554756ea742a9",
+          "inputs": [
+            {
+              "path": "internal/release/release.go",
+              "sha256": "fa6f8594f9e3f388f10824e70a7006813f0552038e114997fd445349ff5d9399"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "c95e8825728dc9b731a934cfc95d31c737190595f00465589f89d9ac4ee78f39"
+            },
+            {
+              "path": "docs/release.md",
+              "sha256": "e8649d22671ccf98b2ae8356c00557dacd04c579be9e3b7a5db9d30418b6b73a"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "a96ea4a169bbcbfec31cfbe226cf54841aab97857280f30fc00c51dbdfd70bd5"
+            },
+            {
+              "path": "README.md",
+              "sha256": "5f8f2be1933d7a608590a163e62cd965958ccfd075dd2d3bb5ad29c06f377a34"
+            }
+          ],
+          "summary": "Built deterministic CGO_ENABLED=0 archives for all 6 targets (darwin/linux/windows amd64/arm64), verified SHA256SUMS.txt and release-manifest.json, confirmed tampered-archive rejection, and smoke-tested the extracted macOS binary on both darwin/amd64 and native darwin/arm64 (T09 v0-to-v1 migration, T12 Unicode path, T13 embedded version/JSON, and clean uninstall). Full repository race suite (6 Go packages) and foundation check (99 local links) passed.",
+          "limitations": [
+            "Native Linux and Windows release-artifact smoke tests were not executed locally.",
+            "Distribution license (ADR-006) and public release publication remain pending owner authorization."
+          ]
+        },
+        {
+          "id": "release-ci-native-matrix",
+          "command": "GitHub Actions Storage acceptance: go test -count=1 -v ./... on windows-2025, windows-11-arm, macos-15 and ubuntu-24.04",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T21:06:21Z",
+          "head": "14c8f2be52daa63cc3e07185794a61c94503c178",
+          "inputs": [
+            {
+              "path": "LICENSE",
+              "sha256": "0cabac7757cb3a0ed72ccba6c9c0339c17b6adf4faf5e2bf9baf0c8db015b690"
+            },
+            {
+              "path": "docs/decisions.md",
+              "sha256": "3dfa369a3c32571a3b2737a2a01c951a5bc7935aa7a8c410cf7e9e1cdd372af9"
+            },
+            {
+              "path": "docs/release.md",
+              "sha256": "591f411ceb44af9131ed570db8fe90a2ff14ba8b92107e4eccb647310e81acc7"
+            },
+            {
+              "path": "docs/release-notes-v0.1.0.md",
+              "sha256": "a3b5a3c312f8aed54b45272da8ffd983acc90a1e859aab92052e899023ce9caf"
+            },
+            {
+              "path": "README.md",
+              "sha256": "f7c710f79bd4bf0955b171cbbce5bacb6b00c325de4a61fdb9c0e957927248d8"
+            },
+            {
+              "path": "internal/release/release.go",
+              "sha256": "9436da8b0f15eef209c0cbe02b0c0917b7aaa169f9e2b3768fb850563ad8749a"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "ba3070f244b47f4819a9de4f43ec0f668cff48944be1378c1000dcfc6a32bf02"
+            },
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            }
+          ],
+          "summary": "All four native hosted runners passed go test -count=1 -v ./... across all six Go packages (adapters, cli, eval, parallel, release, workspace) including offline MVP acceptance and native release-archive smoke tests: darwin/arm64 (36s), linux/amd64 (1m53s), windows/amd64 NTFS (3m49s), and windows/arm64 NTFS (3m28s). Run: https://github.com/rddnv/wefto/actions/runs/46309829141. Jobs: https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493467992, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468241, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468269, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468292.",
+          "limitations": [
+            "Public GitHub Release tagging and archive upload remain a separate owner action per owner decision."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "12"
+  "next_batch": null
 }
