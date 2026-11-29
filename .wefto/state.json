@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 27,
-  "active_task": "updates-and-migrations",
+  "revision": 28,
+  "active_task": "optional-integrations",
   "tasks": [
     {
       "id": "foundation",
@@ -2069,8 +2069,72 @@
           ]
         }
       ]
+    },
+    {
+      "id": "optional-integrations",
+      "batch": "12",
+      "objective": "Extend the working core through opt-in capabilities.",
+      "acceptance": "docs/roadmap.md#batch-12",
+      "status": "complete",
+      "completed": [
+        "12.a",
+        "12.b",
+        "12.c",
+        "12.d"
+      ],
+      "next_action": "When assigned Batch 13, implement reproducible local evaluation and independent review scoring around the documented methodology.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-12",
+        "docs/roadmap.md#batch-13",
+        "docs/architecture.md",
+        "docs/contracts/cli.md",
+        "docs/contracts/continuity.md",
+        "docs/security.md",
+        "docs/verification.md#optional-integration-checks"
+      ],
+      "evidence": [
+        {
+          "id": "optional-adapters-conformance",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters && go test -race -count=1 ./internal/adapters && go test -count=1 -run TestExecutable -v ./internal/cli && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 adapters.test",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:48:12Z",
+          "head": "8191e3b607b447a287ffa67fa1f96f84f515f8fd",
+          "inputs": [
+            {
+              "path": "internal/adapters/adapters.go",
+              "sha256": "a91790c3c21fe0196e66fd5076fb1964d89403823c4a47dec9eb652d6d877f57"
+            },
+            {
+              "path": "internal/adapters/adapters_test.go",
+              "sha256": "e1ee88bd85ce85c7c0499203e2d347efb05db666d3f02815c874d35fe1c519bc"
+            },
+            {
+              "path": "internal/cli/adapters.go",
+              "sha256": "0d8444405384d6f896ad07fd55a4f90e5e365e2ed223c03f49e7730f2d9245f0"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "fa618f94ede8b868f35a4cb3db785d4f0fcdb2c1911950cddf36061b0a286214"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "85989712ce5ba956d1f0feb4140a7a72250a6d1176323471dc65a419699f5f94"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d5a1ae8e605c1f6ce5bf2c7eefd107f7fdaa4e3a8d125206993678866f01a856"
+            }
+          ],
+          "summary": "Verified offline core usability with all adapters disabled, read-only Spec Kit and OpenSpec discovery without upstream mutation, constrained local-CLI packet export, independent pinned MCP (2025-03-26) and ACP (0.1) conformance, protocol version mismatch rejection, unauthorized mutation denial, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+          "limitations": [
+            "Live external MCP/ACP network peers and managed cloud agent runners were not exercised; adapters are qualified at their local request/response and CLI boundaries."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "12"
+  "next_batch": "13"
 }
