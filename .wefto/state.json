@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 88,
+  "revision": 89,
   "active_task": "agent-startup-instructions",
   "tasks": [
     {
@@ -360,7 +360,7 @@
         },
         {
           "id": "init-workspace-and-cli-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run TestInit -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run TestInit -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:22:14Z",
           "inputs": [
@@ -676,7 +676,7 @@
         },
         {
           "id": "linux-native-storage",
-          "command": "GOTOOLCHAIN=local GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o /tmp/wefto-linux.HrDEDW/root/repo/workspace.test ./internal/workspace; (cd /tmp/wefto-linux.HrDEDW/root \u0026\u0026 find . -print | cpio -o -H newc | gzip \u003e /tmp/wefto-linux.HrDEDW/ramdisk.gz); /tmp/wefto-linux.HrDEDW/vm /tmp/wefto-linux.HrDEDW/Image /tmp/wefto-linux.HrDEDW/ramdisk.gz",
+          "command": "GOTOOLCHAIN=local GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o /tmp/wefto-linux.HrDEDW/root/repo/workspace.test ./internal/workspace; (cd /tmp/wefto-linux.HrDEDW/root && find . -print | cpio -o -H newc | gzip > /tmp/wefto-linux.HrDEDW/ramdisk.gz); /tmp/wefto-linux.HrDEDW/vm /tmp/wefto-linux.HrDEDW/Image /tmp/wefto-linux.HrDEDW/ramdisk.gz",
           "outcome": "passed",
           "tested_at": "2026-11-29T18:44:53Z",
           "inputs": [
@@ -1009,7 +1009,7 @@
         },
         {
           "id": "storage-ci-local-regression",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -v ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -v ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T18:50:11Z",
           "inputs": [
@@ -1391,7 +1391,7 @@
       "evidence": [
         {
           "id": "task-status-memory-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:32:22Z",
           "inputs": [
@@ -1505,7 +1505,7 @@
       "evidence": [
         {
           "id": "checkpoint-resume-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:59:08Z",
           "inputs": [
@@ -1622,7 +1622,7 @@
       "evidence": [
         {
           "id": "context-export-and-handoff-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestContext' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestContext' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:05:02Z",
           "inputs": [
@@ -1723,7 +1723,7 @@
       "evidence": [
         {
           "id": "verify-doctor-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:22:14Z",
           "inputs": [
@@ -1821,7 +1821,7 @@
       "evidence": [
         {
           "id": "mvp-offline-acceptance-macos",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test and cli.test -test.run TestOfflineMVPAcceptance",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test and cli.test -test.run TestOfflineMVPAcceptance",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:24:43Z",
           "inputs": [
@@ -1875,7 +1875,7 @@
       "evidence": [
         {
           "id": "policy-evaluation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestPolicy' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run TestPolicy",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestPolicy' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestPolicy",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:27:58Z",
           "inputs": [
@@ -1946,7 +1946,7 @@
       "evidence": [
         {
           "id": "skills-and-consolidation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run 'TestSkill|TestMemoryConsolidation'",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run 'TestSkill|TestMemoryConsolidation'",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:32:06Z",
           "inputs": [
@@ -2020,7 +2020,7 @@
       "evidence": [
         {
           "id": "update-and-migration-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestUpdate' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run TestUpdate",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestUpdate' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestUpdate",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:45:20Z",
           "inputs": [
@@ -2096,7 +2096,7 @@
       "evidence": [
         {
           "id": "optional-adapters-conformance",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters \u0026\u0026 go test -race -count=1 ./internal/adapters \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 adapters.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters && go test -race -count=1 ./internal/adapters && go test -count=1 -run TestExecutable -v ./internal/cli && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 adapters.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:48:12Z",
           "inputs": [
@@ -2157,7 +2157,7 @@
       "evidence": [
         {
           "id": "eval-scoring-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval \u0026\u0026 go test -race -count=1 ./internal/eval \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 eval.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval && go test -race -count=1 ./internal/eval && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 eval.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:49:48Z",
           "inputs": [
@@ -2207,7 +2207,7 @@
       "evidence": [
         {
           "id": "parallel-isolation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel \u0026\u0026 go test -race -count=1 ./internal/parallel \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 parallel.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel && go test -race -count=1 ./internal/parallel && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 parallel.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:51:26Z",
           "inputs": [
@@ -2261,7 +2261,7 @@
       "evidence": [
         {
           "id": "release-matrix-and-macos-smoke",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 release.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 release.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:54:43Z",
           "inputs": [
@@ -2367,7 +2367,7 @@
       "evidence": [
         {
           "id": "batch-16-integrity-diffs-and-freshness",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:33:07Z",
           "inputs": [
@@ -2461,7 +2461,7 @@
       "evidence": [
         {
           "id": "batch-17-compat-pointers-and-update",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./internal/cli ./internal/workspace \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./internal/cli ./internal/workspace && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:39:20Z",
           "inputs": [
@@ -2498,7 +2498,7 @@
               "sha256": "adf9436b2ee6253249ade1516f8c7b4ff31edbbee7ea80b20fba102c87a6b5bb"
             }
           ],
-          "summary": "Implemented opt-in compatibility pointer generation (claude -\u003e CLAUDE.md, copilot -\u003e .github/copilot-instructions.md, cursor -\u003e .cursor/rules/wefto.mdc) via wefto compat sync and wefto init --compat with manifest ownership tracking, symlink parent refusal, byte-for-byte preservation of pre-existing custom files, and update [--apply] template upgrade/conflict integration while preserving the strictly 6-file default init baseline.",
+          "summary": "Implemented opt-in compatibility pointer generation (claude -> CLAUDE.md, copilot -> .github/copilot-instructions.md, cursor -> .cursor/rules/wefto.mdc) via wefto compat sync and wefto init --compat with manifest ownership tracking, symlink parent refusal, byte-for-byte preservation of pre-existing custom files, and update [--apply] template upgrade/conflict integration while preserving the strictly 6-file default init baseline.",
           "head": "49e5bfa805ca2eb75714039663b4a92412407981",
           "exit_code": 0,
           "limitations": [
@@ -2531,7 +2531,7 @@
       "evidence": [
         {
           "id": "batch-18-memory-refs-and-skill-index",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:44:09Z",
           "inputs": [
@@ -8900,9 +8900,14 @@
       "objective": "Publish permanent agent startup and handoff instructions in generated AGENTS.md",
       "acceptance": "docs/contracts/cli.md",
       "acceptance_sha256": "826f6e2bfe32d2e8c3517895e98d449e18755e1a15fff4b50f1daad23644f9d8",
-      "status": "in_progress",
-      "completed": [],
-      "next_action": "Work on agent-startup-instructions against docs/contracts/cli.md",
+      "status": "complete",
+      "completed": [
+        "instructions",
+        "local-checks",
+        "native-ci",
+        "release"
+      ],
+      "next_action": "v0.1.2 published. Await next assignment.",
       "blockers": [],
       "references": [
         "docs/contracts/cli.md"
@@ -10655,6 +10660,20 @@
           "duration_ms": 22739,
           "input_set_sha256": "3713048ce2b5f9634b95496be35bc0f5cad6dd701c084d83fe2c89e1cd43c367",
           "index_sha256": "c7032af66060d41e399827a904158ba1cc956ad211d72d6fba452f2d7aeaf0c0"
+        },
+        {
+          "id": "agent-instructions-native-ci",
+          "command": "go test -count=1 -v ./...",
+          "outcome": "passed",
+          "head": "f6dfa64ca8cdb590b4b31a2d5ddec76ea4e49a5b",
+          "tested_at": "2026-11-29T23:39:14Z",
+          "inputs": [
+            {
+              "path": "internal/workspace/init.go",
+              "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
+            }
+          ],
+          "summary": "All four native jobs passed. https://github.com/rddnv/wefto/actions/runs/46324251069. Published v0.1.2. Tested native Mac archive initialization and upgrading unchanged generated AGENTS.md from v0.1.1."
         }
       ]
     }
