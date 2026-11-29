@@ -18,6 +18,8 @@ Usage:
   wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
   wefto [--workspace DIR] [--json] resume
   wefto [--workspace DIR] [--json] context export [--budget-bytes N]
+  wefto [--workspace DIR] [--json] verify [--check ID]... [--allow-run]
+  wefto [--workspace DIR] [--json] doctor
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -35,6 +37,8 @@ type options struct {
 	task           taskOptions
 	checkpointNext *string
 	budgetBytes    *int
+	checkIDs       []string
+	allowRun       bool
 }
 
 type result struct {
@@ -56,7 +60,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -95,6 +99,12 @@ func parse(args []string) (options, string) {
 		case "context":
 			opts.command = "context"
 			return parseContext(opts, args[i+1:])
+		case "verify":
+			opts.command = "verify"
+			return parseVerify(opts, args[i+1:])
+		case "doctor":
+			opts.command = "doctor"
+			return parseDoctor(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -137,6 +147,12 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "context export" {
 		r.Data, output, r.Error, exit = runContextExport(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "verify" {
+		r.Data, output, r.Error, exit = runVerify(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "doctor" {
+		r.Data, output, r.Error, exit = runDoctor(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

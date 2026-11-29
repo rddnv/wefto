@@ -48,6 +48,10 @@ Run `go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./intern
 
 Run `go test -count=1 -run 'TestContext' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T06, T08 and the software portion of T10: deterministic byte-identical packets at tight UTF-8 budgets (with and without Git), Unicode boundary truncation, candidate ranking and tie-breaking, omission counts, minimum-budget usage errors, sensitive/ignored/binary/symlink exclusions, and shared continuity packets across `context export` and `resume`.
 
+## Verification and diagnostic checks
+
+Run `go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace` and `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise T07, T08 and T13: read-only doctor diagnostics (valid, missing/corrupt schema exit 3, interrupted transaction exit 4, missing optional tool warnings), check plan resolution without execution (exit 4), explicit `--allow-run` execution with stripped environment, bounded output, no implicit shell interpolation, timeouts, unavailable executables, dirty-tree edits during a run, exit 5 for incomplete or empty selections, and stale freshness detection on reread.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

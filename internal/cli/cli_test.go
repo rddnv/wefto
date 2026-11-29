@@ -58,10 +58,12 @@ func TestExecutable(t *testing.T) {
 		{name: "resume help", command: "help", args: []string{"--json", "resume", "--help"}, json: true},
 		{name: "context help", command: "help", args: []string{"--json", "context", "--help"}, json: true},
 		{name: "context export help", command: "help", args: []string{"--json", "context", "export", "--help"}, json: true},
+		{name: "verify help", command: "help", args: []string{"--json", "verify", "--help"}, json: true},
+		{name: "doctor help", command: "help", args: []string{"--json", "doctor", "--help"}, json: true},
 		{name: "repeated dry run", command: "init", args: []string{"--json", "init", "--dry-run", "--dry-run"}, exit: 2, json: true},
 		{name: "workspace", command: "version", args: []string{"--workspace", "missing path 世界", "--json", "--version"}, json: true},
-		{name: "unknown", args: []string{"verify"}, exit: 2},
-		{name: "unknown help", args: []string{"verify", "--help"}, exit: 2},
+		{name: "unknown", args: []string{"update"}, exit: 2},
+		{name: "unknown help", args: []string{"update", "--help"}, exit: 2},
 		{name: "json unknown", args: []string{"--json", "SECRET_ARGUMENT"}, exit: 2, json: true},
 		{name: "flag", args: []string{"--unknown"}, exit: 2},
 		{name: "empty operand", args: []string{""}, exit: 2},
@@ -115,7 +117,7 @@ func TestExecutable(t *testing.T) {
 					if r.Error == nil || r.Error.Code != "usage_error" || r.Data != nil {
 						t.Fatalf("unexpected failure: %+v", r)
 					}
-				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText && r.Data["text"] != contextHelpText && r.Data["text"] != contextExportHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
+				} else if r.Error != nil || (tt.command == "help" && r.Data["text"] != helpText && r.Data["text"] != initHelpText && r.Data["text"] != statusHelpText && r.Data["text"] != taskHelpText && r.Data["text"] != taskStartHelp && r.Data["text"] != checkpointHelpText && r.Data["text"] != resumeHelpText && r.Data["text"] != contextHelpText && r.Data["text"] != contextExportHelpText && r.Data["text"] != verifyHelpText && r.Data["text"] != doctorHelpText) || (tt.command == "version" && r.Data["version"] != "dev") {
 					t.Fatalf("unexpected success: %+v", r)
 				}
 			} else if tt.exit == 0 {
@@ -153,6 +155,9 @@ func TestExecutable(t *testing.T) {
 	})
 	t.Run("context export CLI contracts", func(t *testing.T) {
 		testContextExportCLI(t, bin)
+	})
+	t.Run("verify and doctor CLI contracts", func(t *testing.T) {
+		testVerifyAndDoctorCLI(t, bin)
 	})
 }
 

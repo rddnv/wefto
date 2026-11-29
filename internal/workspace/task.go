@@ -130,43 +130,53 @@ func (w *Workspace) Status() (StatusResult, error) {
 	return res, nil
 }
 
-// EvidenceStatus evaluates recorded passing evidence inputs against current files.
+// EvidenceStatus evaluates recorded evidence outcomes and input digests against live files.
 func (w *Workspace) EvidenceStatus(task *Task) string {
 	if task == nil || len(task.Evidence) == 0 {
 		return "absent"
 	}
 	hasCurrentPass := false
-	hasStalePass := false
+	hasStale := false
+	hasIncomplete := false
+	hasReadErr := false
 	for _, e := range task.Evidence {
-		if e.Outcome != "passed" || len(e.Inputs) == 0 {
+		for _, lim := range e.Limitations {
+			if strings.Contains(lim, "changed during check execution") {
+				hasStale = true
+			}
+		}
+		if e.Outcome != "passed" {
+			hasIncomplete = true
+			continue
+		}
+		if len(e.Inputs) == 0 {
+			hasIncomplete = true
 			continue
 		}
 		allMatch := true
-		anyStale := false
 		for _, input := range e.Inputs {
 			stamp, err := w.Inspect(input.Path)
 			if err != nil {
 				allMatch = false
+				hasReadErr = true
 				continue
 			}
 			if stamp.info == nil || stamp.SHA256() != input.SHA256 {
 				allMatch = false
-				anyStale = true
+				hasStale = true
 			}
 		}
 		if allMatch {
 			hasCurrentPass = true
-		} else if anyStale {
-			hasStalePass = true
 		}
 	}
-	if hasCurrentPass {
-		return "current"
-	}
-	if hasStalePass {
+	if hasStale {
 		return "stale"
 	}
-	return "unknown"
+	if hasIncomplete || hasReadErr || !hasCurrentPass {
+		return "unknown"
+	}
+	return "current"
 }
 
 // StartTask creates and activates a new task after validating its acceptance reference.
