@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 3,
+  "revision": 4,
   "active_task": "foundation",
   "tasks": [
     {
@@ -8,23 +8,122 @@
       "batch": "00",
       "objective": "Establish the self-hosted engineering foundation.",
       "acceptance": "docs/roadmap.md#batch-00",
-      "status": "in_progress",
+      "status": "complete",
       "completed": [
         "00.a",
         "00.b",
-        "00.c"
+        "00.c",
+        "00.d"
       ],
-      "next_action": "Verify the complete checkout, exercise negative validation cases, record evidence, and make the closing local commit (00.d).",
+      "next_action": "When assigned Batch 01, read its roadmap section and CLI contract. Start 01.a with help and version outside any workspace. Use an efficient Go coding model at medium reasoning effort.",
       "blockers": [],
       "references": [
         "AGENTS.md",
         "docs/roadmap.md#batch-00",
         "docs/verification.md",
-        "docs/decisions.md#adr-006"
+        "docs/decisions.md#adr-006",
+        "docs/roadmap.md#batch-01",
+        "docs/contracts/cli.md",
+        "docs/decisions.md#open-implementation-assumptions"
       ],
-      "evidence": []
+      "evidence": [
+        {
+          "id": "foundation-validation",
+          "command": "ruby tools/check-foundation.rb",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T17:28:00Z",
+          "head": "e736331eb5afc09679823c17d45a1fdd3306e358",
+          "inputs": [
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "7abd7033b9c8b035e3c43148fa31d9d1d169b3d9918664da8eb70cd3ab54ac90"
+            },
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "10b781a1a90543b049abe82424a8de25788353bf522b927302c74f9266491681"
+            },
+            {
+              "path": ".wefto/manifest.json",
+              "sha256": "c1c5786a6e67b32b04b49f4290f8e2743acaa9d5fa95530473d0a1211a516930"
+            },
+            {
+              "path": ".wefto/state.json",
+              "sha256": "294f8b8d7f91094d3729df71432cea0ad0a2ba405618ad8503a8bb50f738f79d"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "ce8a2c859dad6f1695e31be28476b0d7394edc981c43f41579849beeaea2eab8"
+            }
+          ],
+          "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 16 dependency-ordered batch specifications and 85 local links in the named pre-close tree. The state digest refers to revision 3."
+        },
+        {
+          "id": "negative-fixtures",
+          "command": "ruby tools/check-foundation.rb (isolated fixture variations)",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T17:28:00Z",
+          "head": "e736331eb5afc09679823c17d45a1fdd3306e358",
+          "inputs": [
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "7abd7033b9c8b035e3c43148fa31d9d1d169b3d9918664da8eb70cd3ab54ac90"
+            }
+          ],
+          "summary": "Rejected duplicate YAML and JSON keys, unknown active task, future dependency, missing anchor, unknown subtask and invalid ownership. The restored fixture passed."
+        },
+        {
+          "id": "handoff-review",
+          "command": "Manual contract and navigation review with git ls-files, git status, git diff --check and the AGENTS.md entry sequence",
+          "outcome": "passed",
+          "tested_at": "2026-11-29T17:28:00Z",
+          "head": "e736331eb5afc09679823c17d45a1fdd3306e358",
+          "inputs": [
+            {
+              "path": "AGENTS.md",
+              "sha256": "988e4a35d0a00868135c67e9885f4d3f8f5f517b0923b9f135ba802995ab78ec"
+            },
+            {
+              "path": "docs/product.md",
+              "sha256": "8f40e8be7df6d4d7b537d6b599cb481f57720b9e8dd652019da4ffa1df509f03"
+            },
+            {
+              "path": "docs/architecture.md",
+              "sha256": "183e1fd53e88cceac0382d9a1b542f0a7dfedc75ff289ab1655bb6d7f02e9df9"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "5b41ac68af5557765332544af6f84370c402d5d5130466728fdd5a50450b5765"
+            },
+            {
+              "path": "docs/contracts/workspace.md",
+              "sha256": "476d8bfb293a0e0b1ec9f003dbac3ffe7c1eb55c145ff61ad7d4795651d95dd0"
+            },
+            {
+              "path": "docs/contracts/continuity.md",
+              "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
+            },
+            {
+              "path": "docs/security.md",
+              "sha256": "9776ddf94dc2c0d713db2d16811b7118f2a73f0646f3f32816d6b7617f5d0ca9"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "88412fee844925e0367a9a1d9f60de805bb3e15fa79544414df0d26246a3ee39"
+            },
+            {
+              "path": "docs/decisions.md",
+              "sha256": "a7fe61dc8cc33dd9f601313f0a72579807c97e657f897e95a2779188a3984e06"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "ce8a2c859dad6f1695e31be28476b0d7394edc981c43f41579849beeaea2eab8"
+            }
+          ],
+          "summary": "Checked requirement coverage, roadmap contracts, ownership, offline handoff, and distinction between current validation and future runtime tests. Located the Batch 01 handoff and proposed license. Staged whitespace check passed on each foundation commit."
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": null
+  "next_batch": "01"
 }
