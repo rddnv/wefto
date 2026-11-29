@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 25,
-  "active_task": "policies-and-adaptive-workflows",
+  "revision": 26,
+  "active_task": "skills-and-memory-consolidation",
   "tasks": [
     {
       "id": "foundation",
@@ -1920,8 +1920,83 @@
           ]
         }
       ]
+    },
+    {
+      "id": "skills-and-memory-consolidation",
+      "batch": "10",
+      "objective": "Load relevant standard skills and keep memory accurate as it grows.",
+      "acceptance": "docs/roadmap.md#batch-10",
+      "status": "complete",
+      "completed": [
+        "10.a",
+        "10.b",
+        "10.c"
+      ],
+      "next_action": "When assigned Batch 11, read its roadmap section, workspace, CLI, security and verification contracts, and begin 11.a by pinning older and current golden workspaces for safe update and migration.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-10",
+        "docs/roadmap.md#batch-11",
+        "docs/contracts/continuity.md",
+        "docs/contracts/workspace.md",
+        "docs/security.md",
+        "docs/architecture.md",
+        "docs/verification.md#skills-and-memory-consolidation-checks"
+      ],
+      "evidence": [
+        {
+          "id": "skills-and-consolidation-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run 'TestSkill|TestMemoryConsolidation'",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:32:06Z",
+          "head": "b356761ba58a501f62689df200145fdc248dad21",
+          "inputs": [
+            {
+              "path": "internal/workspace/skills.go",
+              "sha256": "a602dfbdef62f3018e7e9fb4ae9e0fef7c05c38e0641db6544eae28c6493ecce"
+            },
+            {
+              "path": "internal/workspace/consolidation.go",
+              "sha256": "d8fadf465777a6888cf2c2a2608d5dceb1bd642c8fcaac05a6add08a815a05b1"
+            },
+            {
+              "path": "internal/workspace/skills_test.go",
+              "sha256": "6473eddd50b18ee82f36571f52c4bd1849dbada4ae4732a41c1e64c2104d3583"
+            },
+            {
+              "path": "internal/cli/skills.go",
+              "sha256": "4525d1e179a085cafe683b7ae28c532321cbb4affd746f45b6553c01a57ffcb6"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "f542f0299451fb2d4da99d50acdd303a74cb1bf3973a57d7f85becb7c5284f94"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "1564fb4749c5306d416390dae3307fcbd4f912acef4311fc88c56a27587bb935"
+            },
+            {
+              "path": "internal/cli/skills_test.go",
+              "sha256": "79c38d58a2b6b04e21ba63c0a5c8320f85b569e07f9db55252ec6b8be18b28cc"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "34c5070f87846baba067216369810afe7bc2b0d5cc346f9e48ddd0f71e285ec0"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "52f8e95d203990b55de9fe37661e0fee3d9a82ac940c96e25f373db6886e2b74"
+            }
+          ],
+          "summary": "All Batch 10 workspace and CLI tests (T06, T08: SKILL.md frontmatter discovery and bounds, duplicate skill conflict detection, malformed YAML/symlink refusal, inert bundled-script reporting without execution, quoted untrusted activation with secret stripping, and read-only deduplication/supersession/conflict memory consolidation previews), race detector, vet, build, cross-compilation (darwin/linux/windows amd64/arm64) and native darwin/arm64 execution passed.",
+          "limitations": [
+            "Native Linux and Windows execution of the Batch 10 skills/consolidation suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "10"
+  "next_batch": "11"
 }
