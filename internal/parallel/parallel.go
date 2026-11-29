@@ -17,23 +17,31 @@ import (
 	"wefto/internal/workspace"
 )
 
-const IsolationNotice = "Directory-level file and state/lock separation only; processes share OS user privileges and are not sandboxed."
+const (
+	IsolationNotice = "Directory-level file and state/lock separation only; processes share OS user privileges and are not sandboxed."
+	ModeDirectory   = "directory_copy"
+	ModeGitWorktree = "git_worktree"
+)
 
 var (
 	ErrConflict       = errors.New("parallel assignment or reconciliation conflict")
 	ErrInvalidScope   = errors.New("invalid parallel task ownership scope")
 	ErrStaleBase      = errors.New("parent workspace revision advanced past base revision")
 	ErrWorkerRecovery = errors.New("isolated worker has an interrupted transaction")
+	ErrNotFound       = errors.New("parallel worker assignment not found")
 )
 
 type Assignment struct {
+	SchemaVersion     int               `json:"schema_version"`
 	WorkerID          string            `json:"worker_id"`
 	TaskID            string            `json:"task_id"`
 	ParentDir         string            `json:"parent_dir"`
 	IsolatedWorkspace string            `json:"isolated_workspace"`
 	OwnedPaths        []string          `json:"owned_paths"`
 	BaseRevision      int               `json:"base_revision"`
+	BaseHead          string            `json:"base_head,omitempty"`
 	BaseDigests       map[string]string `json:"base_digests"`
+	IsolationMode     string            `json:"isolation_mode"`
 	OSIsolation       string            `json:"os_isolation"`
 }
 
@@ -128,6 +136,7 @@ func CreateAssignment(parent *workspace.Workspace, workerID, taskID, isolatedDir
 	}
 
 	return Assignment{
+		SchemaVersion:     1,
 		WorkerID:          workerID,
 		TaskID:            taskID,
 		ParentDir:         parent.Path(),
@@ -135,6 +144,7 @@ func CreateAssignment(parent *workspace.Workspace, workerID, taskID, isolatedDir
 		OwnedPaths:        normalized,
 		BaseRevision:      records.State.Revision,
 		BaseDigests:       baseDigests,
+		IsolationMode:     ModeDirectory,
 		OSIsolation:       IsolationNotice,
 	}, nil
 }
@@ -183,33 +193,53 @@ func Reconcile(parent *workspace.Workspace, a Assignment) (Reconciliation, error
 	}
 
 	// Check for unauthorized out-of-scope files modified/created in the worker.
-	baselineSet := map[string]bool{
-		"AGENTS.md": true, "README.md": true,
-	}
-	_ = filepath.WalkDir(a.IsolatedWorkspace, func(p string, d fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return nil
-		}
-		if d.IsDir() {
-			if d.Name() == ".wefto" || d.Name() == ".git" {
-				return filepath.SkipDir
+	if a.IsolationMode == ModeGitWorktree {
+		dirtyPaths, gitErr := listWorktreeDirtyPaths(a.IsolatedWorkspace)
+		if gitErr != nil {
+			rec.Conflicts = append(rec.Conflicts, ReconcileConflict{
+				Path:   ".git",
+				Reason: "Unable to inspect isolated Git worktree status safely.",
+			})
+		} else {
+			for _, slash := range dirtyPaths {
+				if slash == workspace.StatePath || strings.HasPrefix(slash, ".wefto/") || slices.Contains(a.OwnedPaths, slash) {
+					continue
+				}
+				rec.Conflicts = append(rec.Conflicts, ReconcileConflict{
+					Path:   slash,
+					Reason: "File modified outside declared worker ownership scope.",
+				})
 			}
-			return nil
 		}
-		rel, err := filepath.Rel(a.IsolatedWorkspace, p)
-		if err != nil {
-			return nil
+	} else {
+		baselineSet := map[string]bool{
+			"AGENTS.md": true, "README.md": true,
 		}
-		slash := filepath.ToSlash(rel)
-		if baselineSet[slash] || slices.Contains(a.OwnedPaths, slash) {
+		_ = filepath.WalkDir(a.IsolatedWorkspace, func(p string, d fs.DirEntry, walkErr error) error {
+			if walkErr != nil {
+				return nil
+			}
+			if d.IsDir() {
+				if d.Name() == ".wefto" || d.Name() == ".git" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			rel, err := filepath.Rel(a.IsolatedWorkspace, p)
+			if err != nil {
+				return nil
+			}
+			slash := filepath.ToSlash(rel)
+			if baselineSet[slash] || slices.Contains(a.OwnedPaths, slash) {
+				return nil
+			}
+			rec.Conflicts = append(rec.Conflicts, ReconcileConflict{
+				Path:   slash,
+				Reason: "File modified outside declared worker ownership scope.",
+			})
 			return nil
-		}
-		rec.Conflicts = append(rec.Conflicts, ReconcileConflict{
-			Path:   slash,
-			Reason: "File modified outside declared worker ownership scope.",
 		})
-		return nil
-	})
+	}
 
 	// Evaluate every owned path against base digest and current parent state.
 	for _, rel := range a.OwnedPaths {
@@ -261,11 +291,16 @@ func Reconcile(parent *workspace.Workspace, a Assignment) (Reconciliation, error
 	return rec, nil
 }
 
-// CancelAssignment removes an isolated worker directory while guaranteeing
-// parent workspace files remain untouched.
+// CancelAssignment removes an isolated worker directory or detached Git worktree
+// while guaranteeing parent workspace files and Git index remain untouched.
 func CancelAssignment(a Assignment) error {
 	if a.IsolatedWorkspace == "" || a.IsolatedWorkspace == a.ParentDir {
 		return ErrInvalidScope
+	}
+	if a.IsolationMode == ModeGitWorktree && a.ParentDir != "" {
+		if gitBin, err := execLookGit(); err == nil {
+			_ = removeGitWorktree(gitBin, a.ParentDir, a.IsolatedWorkspace)
+		}
 	}
 	return os.RemoveAll(a.IsolatedWorkspace)
 }

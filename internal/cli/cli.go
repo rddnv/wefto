@@ -32,6 +32,7 @@ Usage:
   wefto [--workspace DIR] [--json] adapter <list|specs>
   wefto [--workspace DIR] mcp serve
   wefto [--workspace DIR] acp serve
+  wefto [--workspace DIR] [--json] parallel <assign|list|reconcile|cancel> [OPTIONS]
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -61,6 +62,7 @@ type options struct {
 	review         reviewOptions
 	eval           evalOptions
 	release        releaseOptions
+	parallel       parallelOptions
 }
 
 type result struct {
@@ -82,7 +84,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter", "mcp", "acp":
+		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter", "mcp", "acp", "parallel":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -160,6 +162,9 @@ func parse(args []string) (options, string) {
 		case "acp":
 			opts.command = "acp"
 			return parseACP(opts, args[i+1:])
+		case "parallel":
+			opts.command = "parallel"
+			return parseParallel(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -272,6 +277,18 @@ func RunWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer, vers
 		r.OK = r.Error == nil
 	} else if opts.command == "adapter specs" {
 		r.Data, output, r.Error, exit = runAdapterSpecs(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "parallel assign" {
+		r.Data, output, r.Error, exit = runParallelAssign(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "parallel list" {
+		r.Data, output, r.Error, exit = runParallelList(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "parallel reconcile" {
+		r.Data, output, r.Error, exit = runParallelReconcile(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "parallel cancel" {
+		r.Data, output, r.Error, exit = runParallelCancel(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}

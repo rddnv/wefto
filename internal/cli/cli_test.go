@@ -183,6 +183,9 @@ func TestExecutable(t *testing.T) {
 	t.Run("MCP and ACP stdio protocol CLI contracts", func(t *testing.T) {
 		testProtocolStdioCLI(t, bin)
 	})
+	t.Run("parallel development CLI contracts", func(t *testing.T) {
+		testParallelCLI(t, bin)
+	})
 }
 
 type brokenWriter struct{}
