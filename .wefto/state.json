@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 26,
-  "active_task": "skills-and-memory-consolidation",
+  "revision": 27,
+  "active_task": "updates-and-migrations",
   "tasks": [
     {
       "id": "foundation",
@@ -1995,8 +1995,82 @@
           ]
         }
       ]
+    },
+    {
+      "id": "updates-and-migrations",
+      "batch": "11",
+      "objective": "Safely evolve older workspaces and installed templates.",
+      "acceptance": "docs/roadmap.md#batch-11",
+      "status": "complete",
+      "completed": [
+        "11.a",
+        "11.b",
+        "11.c"
+      ],
+      "next_action": "When assigned Batch 12, implement opt-in adapters (Spec Kit / OpenSpec read-only discovery, manual/CLI constrained-packet adapters, pinned MCP and ACP boundaries, and runner capability metadata) while keeping offline core independent.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-11",
+        "docs/roadmap.md#batch-12",
+        "docs/contracts/workspace.md",
+        "docs/contracts/cli.md",
+        "docs/security.md",
+        "docs/verification.md#update-and-migration-checks"
+      ],
+      "evidence": [
+        {
+          "id": "update-and-migration-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestUpdate' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestUpdate",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:45:20Z",
+          "head": "4e4aaece07775ab755f84d1518c2e76f55b86b75",
+          "inputs": [
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "54b9da5c6945ff52044eda9d76d2685f094600662a757062b85c54f4ca9bd149"
+            },
+            {
+              "path": "internal/workspace/update.go",
+              "sha256": "59c19ea91f3ececfa1690334aa2c588a40f6cb0a462362b843d1a76e2f52969d"
+            },
+            {
+              "path": "internal/workspace/update_test.go",
+              "sha256": "58b77a4974a1b6ad306f642abb95a10c79c2710d5db092df54385c445d5ccb96"
+            },
+            {
+              "path": "internal/cli/update.go",
+              "sha256": "9ac6468f6e5498658a89ddbab4c33a25b4a8057b62fd6c29f6ae3621497ed7df"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "d85f782c933ff33999404fd01abc7e59f1412338972e831e380d1b8fdaf9d9b2"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "960446d8b76718d0cf362f656fd23b1c8d586ffe52b2a6ad18986ad4598d4689"
+            },
+            {
+              "path": "internal/cli/update_test.go",
+              "sha256": "1788cc35d29c57c5b428f5d5bbe39fd1c2e177a4e2044409f251772014f460da"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "e614099a6d840d2506b8d7290d85aeec1721cccd17e85264bc73e102a80958e8"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "1d3ee3617afb572e4ab197803a5b2a83e40b194147f40b0f11d23c179530fa65"
+            }
+          ],
+          "summary": "All Batch 11 workspace and CLI tests (T03, T04, T08, T09, T12: clean managed template preview/apply/idempotence, local edit ownership conflict preserving user bytes, pinned v0-to-v1 migration preserving config/tasks, unsupported v2 rejection, unknown journal conflict, and crash recovery across journal synced, destination published and step recorded boundaries), race detector, vet, build, 6-target cross-compilation and native darwin/arm64 execution passed.",
+          "limitations": [
+            "Native Linux and Windows execution of the Batch 11 update/migration suite remains an open release gate until run via .github/workflows/storage.yml."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "11"
+  "next_batch": "12"
 }
