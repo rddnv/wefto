@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 8,
-  "active_task": "cli-foundation",
+  "revision": 10,
+  "active_task": "workspace-storage",
   "tasks": [
     {
       "id": "foundation",
@@ -356,8 +356,26 @@
           "summary": "Existing Batch 01 CLI tests passed. Initialization and storage acceptance checks remain pending."
         }
       ]
+    },
+    {
+      "id": "workspace-storage",
+      "batch": "02",
+      "objective": "Implement validated, contained and recoverable local workspace storage.",
+      "acceptance": "docs/roadmap.md#batch-02",
+      "status": "in_progress",
+      "completed": [
+        "02.a"
+      ],
+      "next_action": "Implement and verify 02.b: bounded discovery and directory-relative reads.",
+      "blockers": [],
+      "references": [
+        "docs/contracts/workspace.md",
+        "docs/security.md",
+        "docs/verification.md"
+      ],
+      "evidence": []
     }
   ],
   "checkpoint": null,
-  "next_batch": "02"
+  "next_batch": null
 }
