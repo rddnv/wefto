@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 18,
+  "revision": 19,
   "active_task": "initialization-adoption",
   "tasks": [
     {
@@ -287,18 +287,21 @@
       "batch": "03",
       "objective": "Initialize empty and existing projects while preserving existing files on repeat runs.",
       "acceptance": "docs/roadmap.md#batch-03",
-      "status": "in_progress",
+      "status": "complete",
       "completed": [
         "03.a",
-        "03.b"
+        "03.b",
+        "03.c"
       ],
-      "next_action": "Verify 03.c stack markers, ignore rules, overrides and cross-platform regressions.",
+      "next_action": "When assigned Batch 04, read its roadmap section, workspace, continuity and CLI contracts, and begin 04.a with task lifecycle transitions and acceptance-reference validation. Use a high-capability state-management model with high reasoning effort.",
       "blockers": [],
       "references": [
         "docs/roadmap.md#batch-02",
         "docs/roadmap.md#batch-03",
+        "docs/roadmap.md#batch-04",
         "docs/contracts/workspace.md",
-        "docs/contracts/cli.md"
+        "docs/contracts/cli.md",
+        "docs/verification.md#initialization-and-adoption-checks"
       ],
       "evidence": [
         {
@@ -354,6 +357,111 @@
             }
           ],
           "summary": "Existing Batch 01 CLI tests passed. Initialization and storage acceptance checks remain pending."
+        },
+        {
+          "id": "init-workspace-and-cli-tests",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run TestInit -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T19:22:14Z",
+          "head": "94118503255d48a0671098263dc22c10d7365ad7",
+          "inputs": [
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "00cdb3035c91d330a25836321f1d17563c818577bbedcb5446cc86964852d002"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "4103d66eed4419fbcdc7b0b2a387bbf238ae68f81fce696f391cb8130c01f010"
+            },
+            {
+              "path": "internal/cli/init.go",
+              "sha256": "42b45e8c7a6b0889c318cc037261a26419190ca426309399b4bc49321c8a168e"
+            },
+            {
+              "path": "internal/cli/init_test.go",
+              "sha256": "7ee136775b604b322b70b7bed0232fb6212f6b26451954a2e2e4f8a8e9601a98"
+            },
+            {
+              "path": "internal/workspace/init.go",
+              "sha256": "371d196acdc5cad5bcd73ddbc4e373cdb8abc44b17c27439a63b57c7bde5ac79"
+            },
+            {
+              "path": "internal/workspace/init_test.go",
+              "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "3d0ada2bbbf1867f4f703eba9c9344718c0c7ddd3cb8d372ce27f15c6249d6ff"
+            },
+            {
+              "path": "internal/workspace/stack.go",
+              "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4aaefd254928588563eb87be382768c1367ac2fc95f278007fc9bde70bf66ed8"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "7f9abc3eb7ca5f46e3e7b181a610c36b8c53d5459edc58b8fa133ecf21f13315"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d937d1fcadd92adc61957053605f9707bb0b39771a8e5159b9d29892e6bb3018"
+            },
+            {
+              "path": "README.md",
+              "sha256": "2580c1885b353b76e94b36ee6dfa18dd8a0b7cc971c32c4b499984198b500a57"
+            }
+          ],
+          "summary": "All Batch 03 workspace and CLI initialization tests (T01, T02, T08 init portions), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64. Covered fresh six-file creation, idempotent reruns, read-only doc adoption, foreign/linked collisions, interrupted bootstrap recovery, mixed/unknown stacks, ignore rules, bounds, nested workspaces, overrides, Git index preservation, and CLI text/JSON/exit contracts."
+        },
+        {
+          "id": "init-native-arm64-and-cross-compile",
+          "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run TestInit -test.v",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T19:22:14Z",
+          "head": "94118503255d48a0671098263dc22c10d7365ad7",
+          "inputs": [
+            {
+              "path": "internal/cli/init.go",
+              "sha256": "42b45e8c7a6b0889c318cc037261a26419190ca426309399b4bc49321c8a168e"
+            },
+            {
+              "path": "internal/cli/init_test.go",
+              "sha256": "7ee136775b604b322b70b7bed0232fb6212f6b26451954a2e2e4f8a8e9601a98"
+            },
+            {
+              "path": "internal/workspace/init.go",
+              "sha256": "371d196acdc5cad5bcd73ddbc4e373cdb8abc44b17c27439a63b57c7bde5ac79"
+            },
+            {
+              "path": "internal/workspace/init_test.go",
+              "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+            },
+            {
+              "path": "internal/workspace/stack.go",
+              "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+            }
+          ],
+          "summary": "Native macOS arm64 APFS execution of all TestInit suites passed. Cross-compilation of the wefto binary and workspace/cli test binaries passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+          "limitations": [
+            "Native Linux and Windows execution of the Batch 03 initialization tests was not run locally; cross-compilation establishes compilation only until native matrix runs."
+          ]
         }
       ]
     },
@@ -1261,5 +1369,5 @@
     }
   ],
   "checkpoint": null,
-  "next_batch": null
+  "next_batch": "04"
 }
