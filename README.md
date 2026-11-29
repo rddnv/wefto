@@ -1,3 +1,5 @@
+<img width="1092" height="569" alt="wefto" src="https://github.com/user-attachments/assets/e301a504-a5c5-4d78-b600-23453f8e88cf" />
+
 # Wefto
 
 **Different agents. One continuous thread.**
