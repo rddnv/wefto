@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 13,
+  "revision": 15,
   "active_task": "workspace-storage",
   "tasks": [
     {
@@ -289,9 +289,9 @@
       "acceptance": "docs/roadmap.md#batch-03",
       "status": "blocked",
       "completed": [],
-      "next_action": "Wait for Batch 02 acceptance. After assignment, begin 03.a with deterministic inventory and collision planning.",
+      "next_action": "Batch 02 workspace storage acceptance is complete. When assigned, begin 03.a with deterministic inventory and collision planning.",
       "blockers": [
-        "Batch 02 workspace storage is implemented but remains open pending Windows native filesystem acceptance."
+        "Batch 03 is awaiting assignment."
       ],
       "references": [
         "docs/roadmap.md#batch-02",
@@ -361,15 +361,14 @@
       "batch": "02",
       "objective": "Implement validated, contained and recoverable local workspace storage.",
       "acceptance": "docs/roadmap.md#batch-02",
-      "status": "blocked",
+      "status": "complete",
       "completed": [
         "02.a",
-        "02.b"
+        "02.b",
+        "02.c"
       ],
-      "next_action": "Run Storage acceptance on an approved GitHub Actions repository, or run the documented local PowerShell procedure on native Windows amd64 and arm64 NTFS environments. Record exact revisions and test results. Complete 02.c and clear the Batch 03 prerequisite only after the required native results pass.",
-      "blockers": [
-        "Native NTFS acceptance remains unavailable. The checkout has no GitHub remote and publishing or pushing the workflow is not authorized. The only local Windows VM is suspended without authorization to resume it."
-      ],
+      "next_action": "When assigned Batch 03, read its roadmap section and start 03.a with deterministic inventory and collision planning.",
+      "blockers": [],
       "references": [
         "docs/contracts/workspace.md",
         "docs/security.md",
@@ -377,7 +376,8 @@
         "docs/roadmap.md#batch-02",
         "docs/verification.md#workspace-storage-checks",
         ".github/workflows/storage.yml",
-        "docs/verification.md#native-windows-acceptance"
+        "docs/verification.md#native-windows-acceptance",
+        "docs/roadmap.md#batch-03"
       ],
       "evidence": [
         {
@@ -954,10 +954,311 @@
             }
           ],
           "summary": "No authorized hosted checkout or local native Windows runner. No Windows jobs were started. The workflow checks host and Go architecture, uses a fixed NTFS fixture volume and runs the full test suite without caching."
+        },
+        {
+          "id": "windows-arm64-local",
+          "command": "GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go test -c ./internal/workspace; Windows: storage.test.exe -test.v -test.count=1",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T18:56:54Z",
+          "head": "5cde56de9e806e69c2ad023df3166b78141e488d",
+          "inputs": [
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "10b781a1a90543b049abe82424a8de25788353bf522b927302c74f9266491681"
+            },
+            {
+              "path": ".wefto/manifest.json",
+              "sha256": "c1c5786a6e67b32b04b49f4290f8e2743acaa9d5fa95530473d0a1211a516930"
+            },
+            {
+              "path": ".wefto/memory.md",
+              "sha256": "e624e56300c98ff4b40abdf5e5b6722d75d03e411efd4c7027b8eaa5a99c246e"
+            },
+            {
+              "path": ".wefto/state.json",
+              "sha256": "d8e1e16e5dc51045d206c6ead3929e249f453f272870184ba166c25ffa2db603"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "8183aedd57f8c8515e123bd276e3a25e7a08985c462e228e3d0de219ab80ebe5"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "1b41780eab0cebb955f43a803a67376cde79db0dac705ee1d01bb4a84143d5d5"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Native Windows 11 arm64 Parallels guest, fixed NTFS, Parallels Tools SYSTEM account with symlink privilege. Full storage suite passed after handle, ACL and underlying file identity fixes, including all 22 journal boundaries, locked target retry and interrupted subprocess. The VM was returned to suspended."
+        },
+        {
+          "id": "windows-arm64-unprivileged",
+          "command": "GOOS=windows GOARCH=arm64 CGO_ENABLED=0 go test -c ./internal/workspace; Windows: storage.test.exe -test.v -test.count=1",
+          "outcome": "failed",
+          "exit_code": 1,
+          "tested_at": "2026-11-29T18:56:54Z",
+          "head": "5cde56de9e806e69c2ad023df3166b78141e488d",
+          "inputs": [
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "10b781a1a90543b049abe82424a8de25788353bf522b927302c74f9266491681"
+            },
+            {
+              "path": ".wefto/manifest.json",
+              "sha256": "c1c5786a6e67b32b04b49f4290f8e2743acaa9d5fa95530473d0a1211a516930"
+            },
+            {
+              "path": ".wefto/memory.md",
+              "sha256": "e624e56300c98ff4b40abdf5e5b6722d75d03e411efd4c7027b8eaa5a99c246e"
+            },
+            {
+              "path": ".wefto/state.json",
+              "sha256": "d8e1e16e5dc51045d206c6ead3929e249f453f272870184ba166c25ffa2db603"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "8183aedd57f8c8515e123bd276e3a25e7a08985c462e228e3d0de219ab80ebe5"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "1b41780eab0cebb955f43a803a67376cde79db0dac705ee1d01bb4a84143d5d5"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Same arm64 NTFS suite under the current user passed except TestLinkedPaths, which failed at fixture setup because the token lacked the Windows symlink privilege. This is a separate environment from the successful SYSTEM run."
+        },
+        {
+          "id": "storage-ci-native-matrix",
+          "command": "GitHub Actions Storage acceptance: go test -count=1 -v ./... on windows-2025, windows-11-arm, macos-15 and ubuntu-24.04",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T18:59:08Z",
+          "head": "5cde56de9e806e69c2ad023df3166b78141e488d",
+          "inputs": [
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            },
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "10b781a1a90543b049abe82424a8de25788353bf522b927302c74f9266491681"
+            },
+            {
+              "path": ".wefto/manifest.json",
+              "sha256": "c1c5786a6e67b32b04b49f4290f8e2743acaa9d5fa95530473d0a1211a516930"
+            },
+            {
+              "path": ".wefto/memory.md",
+              "sha256": "e624e56300c98ff4b40abdf5e5b6722d75d03e411efd4c7027b8eaa5a99c246e"
+            },
+            {
+              "path": ".wefto/state.json",
+              "sha256": "d8e1e16e5dc51045d206c6ead3929e249f453f272870184ba166c25ffa2db603"
+            },
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "5f8538ec5eb74b262c19b476c15fdfee37dc3c840a5a8998b96e92c7cf81f0f1"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "8183aedd57f8c8515e123bd276e3a25e7a08985c462e228e3d0de219ab80ebe5"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "82dc369936010eaf431d16c57b7aca35995fc3a973e6608df99644e7e888a68a"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "e70a58ac1719c64e7ebaeeda256791c6c513cef73e14f986303a0d753c2a22df"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "33e5d3faba9c17c306369b8da63c12dbecb2243a6fc8e1b419cb32df52ba85ab"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "4bea9a1700d87989c9b1940efb74b3bffe91b265c00a802469fc04b9d9fdc4b5"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "0967d9b0c663f5faea1ca519f2a16b99ba478c2f0a9ce9cb0d8e739744c07eaf"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "1b41780eab0cebb955f43a803a67376cde79db0dac705ee1d01bb4a84143d5d5"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            }
+          ],
+          "summary": "Go 1.24.3 native tests passed on Windows amd64 and arm64 with fixed NTFS, plus macOS arm64 and Linux amd64. Confirmed both Windows logs ran all required linked-path, lock, concurrent commit, atomic replacement, rollback and interruption cases with no skips. Run: https://github.com/rddnv/wefto/actions/runs/46298035259. Jobs: https://github.com/rddnv/wefto/actions/runs/46298035259/job/141456366272, https://github.com/rddnv/wefto/actions/runs/46298035259/job/141456366457, https://github.com/rddnv/wefto/actions/runs/46298035259/job/141456366540, https://github.com/rddnv/wefto/actions/runs/46298035259/job/141456366563"
         }
       ]
     }
   ],
   "checkpoint": null,
-  "next_batch": null
+  "next_batch": "03"
 }
