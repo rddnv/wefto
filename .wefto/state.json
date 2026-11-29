@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 23,
-  "active_task": "verification-and-diagnostics",
+  "revision": 24,
+  "active_task": "offline-mvp-acceptance",
   "tasks": [
     {
       "id": "foundation",
@@ -1795,8 +1795,63 @@
           ]
         }
       ]
+    },
+    {
+      "id": "offline-mvp-acceptance",
+      "batch": "08",
+      "objective": "Prove the complete first usable development journey on supported platforms.",
+      "acceptance": "docs/roadmap.md#batch-08",
+      "status": "complete",
+      "completed": [
+        "08.a",
+        "08.b",
+        "08.c"
+      ],
+      "next_action": "When assigned Batch 09, implement change-risk classification with user override, prose vs executable policy rules, and protected-change review surfacing. Run the GitHub Actions native Linux/Windows matrix before public release.",
+      "blockers": [],
+      "references": [
+        "docs/roadmap.md#batch-08",
+        "docs/roadmap.md#batch-09",
+        "docs/product.md",
+        "docs/contracts/cli.md",
+        "docs/security.md",
+        "docs/verification.md#offline-mvp-acceptance-checks",
+        ".github/workflows/storage.yml"
+      ],
+      "evidence": [
+        {
+          "id": "mvp-offline-acceptance-macos",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test and cli.test -test.run TestOfflineMVPAcceptance",
+          "outcome": "passed",
+          "exit_code": 0,
+          "tested_at": "2026-11-29T20:24:43Z",
+          "head": "a105c4ee45ab982ef08ecf4df1dd6ddb1780c455",
+          "inputs": [
+            {
+              "path": "internal/cli/mvp_acceptance_test.go",
+              "sha256": "cc31113a08b6e24df4d00eece895a8a2a61011d183a5bb2f633d82589998eeb7"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "d5d351f7bdbca339f460c9b3df610116c649c7a0f5898ce1ad67aface7a57bb4"
+            },
+            {
+              "path": ".wefto/memory.md",
+              "sha256": "46b8e5a89e539193c0a10e29a8de6d347295da950be5b6ed705ec7f3aa21454f"
+            },
+            {
+              "path": ".github/workflows/storage.yml",
+              "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+            }
+          ],
+          "summary": "Offline MVP acceptance passed on macOS (Go 1.24.3 darwin/amd64 and native darwin/arm64 APFS), covering T01-T08, T10, T12 and T13 through the compiled wefto binary: fresh Unicode non-Git journey, unknown-stack empty-PATH offline execution, Client A to Client B offline handoff preserving private/read-only edits, and self-hosted read-only status/doctor/context export on Wefto itself. Cross-compilation and go vet passed for darwin, linux and windows (amd64/arm64).",
+          "limitations": [
+            "Native Linux and Windows execution of the full Batch 08 offline MVP suite remains an open release gate until executed on hosted or local native runners via .github/workflows/storage.yml."
+          ]
+        }
+      ]
     }
   ],
   "checkpoint": null,
-  "next_batch": "08"
+  "next_batch": "09"
 }
