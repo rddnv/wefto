@@ -227,15 +227,44 @@ func (w *Workspace) EvidenceStatus(task *Task) string {
 	return "current"
 }
 
+type TaskOptions struct {
+	Batch      *string
+	References []string
+}
+
 // StartTask creates and activates a new task after validating its acceptance reference.
 func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, error) {
+	return w.StartTaskWithOptions(id, objective, acceptance, TaskOptions{})
+}
+
+// StartTaskWithOptions creates and activates a new task with optional batch ID
+// and additional validated local references.
+func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts TaskOptions) (Task, int, error) {
 	objective = strings.TrimSpace(objective)
 	if !idPattern.MatchString(id) || objective == "" || strings.TrimSpace(acceptance) == "" {
 		return Task{}, 0, fmt.Errorf("%w: invalid task id, objective, or acceptance reference", ErrArgument)
 	}
+	var batchPtr *string
+	if opts.Batch != nil {
+		b := strings.TrimSpace(*opts.Batch)
+		if !idPattern.MatchString(b) {
+			return Task{}, 0, fmt.Errorf("%w: invalid batch ID", ErrArgument)
+		}
+		batchPtr = &b
+	}
 	acceptanceDigest, err := w.validateAndHashReference(acceptance)
 	if err != nil {
 		return Task{}, 0, err
+	}
+	refs := []string{acceptance}
+	for _, rawRef := range opts.References {
+		ref := strings.TrimSpace(rawRef)
+		if err := w.ValidateReference(ref); err != nil {
+			return Task{}, 0, err
+		}
+		if !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
+		}
 	}
 	state, stamp, err := w.ReadState()
 	if err != nil {
@@ -251,7 +280,7 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 	}
 	task := Task{
 		ID:               id,
-		Batch:            nil,
+		Batch:            batchPtr,
 		Objective:        objective,
 		Acceptance:       acceptance,
 		AcceptanceSHA256: &acceptanceDigest,
@@ -259,7 +288,7 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 		Completed:        []string{},
 		NextAction:       "Work on " + id + " against " + acceptance,
 		Blockers:         []string{},
-		References:       []string{acceptance},
+		References:       refs,
 		Evidence:         []Evidence{},
 	}
 	state.Tasks = append(state.Tasks, task)
@@ -275,9 +304,33 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 // AdvanceTask appends a completed step and updates the next action.
 // Repeating the exact last step and next action is an idempotent no-op.
 func (w *Workspace) AdvanceTask(step, nextAction string) (Task, int, error) {
+	return w.AdvanceTaskWithOptions(step, nextAction, TaskOptions{})
+}
+
+// AdvanceTaskWithOptions appends a completed step, updates the next action, and
+// optionally attaches validated local references or updates the batch ID.
+func (w *Workspace) AdvanceTaskWithOptions(step, nextAction string, opts TaskOptions) (Task, int, error) {
 	nextAction = strings.TrimSpace(nextAction)
 	if !idPattern.MatchString(step) || nextAction == "" {
 		return Task{}, 0, fmt.Errorf("%w: invalid step ID or next action", ErrArgument)
+	}
+	var batchPtr *string
+	if opts.Batch != nil {
+		b := strings.TrimSpace(*opts.Batch)
+		if !idPattern.MatchString(b) {
+			return Task{}, 0, fmt.Errorf("%w: invalid batch ID", ErrArgument)
+		}
+		batchPtr = &b
+	}
+	validatedRefs := make([]string, 0, len(opts.References))
+	for _, rawRef := range opts.References {
+		ref := strings.TrimSpace(rawRef)
+		if err := w.ValidateReference(ref); err != nil {
+			return Task{}, 0, err
+		}
+		if !slices.Contains(validatedRefs, ref) {
+			validatedRefs = append(validatedRefs, ref)
+		}
 	}
 	state, stamp, err := w.ReadState()
 	if err != nil {
@@ -288,13 +341,30 @@ func (w *Workspace) AdvanceTask(step, nextAction string) (Task, int, error) {
 		return Task{}, 0, fmt.Errorf("%w: no in-progress active task", ErrConflict)
 	}
 	if slices.Contains(active.Completed, step) {
-		if len(active.Completed) > 0 && active.Completed[len(active.Completed)-1] == step && active.NextAction == nextAction {
+		sameBatch := batchPtr == nil || samePtr(active.Batch, batchPtr)
+		allRefsPresent := true
+		for _, ref := range validatedRefs {
+			if !slices.Contains(active.References, ref) {
+				allRefsPresent = false
+				break
+			}
+		}
+		if len(active.Completed) > 0 && active.Completed[len(active.Completed)-1] == step &&
+			active.NextAction == nextAction && sameBatch && allRefsPresent {
 			return *active, state.Revision, nil
 		}
 		return Task{}, 0, fmt.Errorf("%w: incompatible step replay", ErrConflict)
 	}
 	active.Completed = append(active.Completed, step)
 	active.NextAction = nextAction
+	if batchPtr != nil {
+		active.Batch = batchPtr
+	}
+	for _, ref := range validatedRefs {
+		if !slices.Contains(active.References, ref) {
+			active.References = append(active.References, ref)
+		}
+	}
 	state.Revision++
 	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
 		return Task{}, 0, err

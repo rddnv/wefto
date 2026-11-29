@@ -74,7 +74,45 @@ func testSkillsAndMemoryConsolidationCLI(t *testing.T, bin string) {
 		OK      bool
 		Data    workspace.MemoryConsolidationPreview
 	}
-	if err := json.Unmarshal([]byte(stdout), &resp); err != nil || !resp.OK || resp.Command != "memory consolidate" || len(resp.Data.Proposals) != 1 || resp.Data.Proposals[0].Kind != "duplicate" {
+	if err := json.Unmarshal([]byte(stdout), &resp); err != nil || !resp.OK || resp.Command != "memory consolidate" || len(resp.Data.Proposals) != 1 || resp.Data.Proposals[0].Kind != "duplicate" || resp.Data.Applied {
 		t.Fatalf("memory consolidate json mismatch: %s %v", stdout, err)
+	}
+
+	// Apply safe consolidation via CLI and add a new durable lesson via memory add.
+	stdout, stderr, exit = execCmd(root, "--json", "memory", "consolidate", "--apply")
+	if exit != 0 || stderr != "" {
+		t.Fatalf("memory consolidate --apply: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	if err := json.Unmarshal([]byte(stdout), &resp); err != nil || !resp.OK || !resp.Data.Applied || resp.Data.AppliedCount != 1 {
+		t.Fatalf("memory consolidate --apply json mismatch: %s %v", stdout, err)
+	}
+
+	stdout, stderr, exit = execCmd(root, "--json", "memory", "add",
+		"--class", "Lesson",
+		"--topic", "cli memory",
+		"--claim", "Memory add persists atomically",
+		"--source", "internal/cli/skills.go",
+		"--review", "When memory CLI changes")
+	if exit != 0 || stderr != "" || !strings.Contains(stdout, `"command":"memory add"`) || !strings.Contains(stdout, "cli memory") {
+		t.Fatalf("memory add: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	if _, _, exit := execCmd(root, "--json", "memory", "add", "--class", "Invalid", "--topic", "x", "--claim", "y", "--source", "z", "--review", "r"); exit != 2 {
+		t.Fatalf("invalid memory add class exit=%d, want 2", exit)
+	}
+
+	// Context export and resume surface discovered skill metadata without full instructions.
+	if err := os.WriteFile(filepath.Join(root, "spec.md"), []byte("# Spec\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, exit := execCmd(root, "--json", "task", "start", "--id", "t-sk-cli", "--objective", "Skills context", "--acceptance", "spec.md", "--batch", "18", "--ref", "README.md"); exit != 0 {
+		t.Fatalf("task start with --batch/--ref exit=%d", exit)
+	}
+	stdout, stderr, exit = execCmd(root, "--json", "context", "export")
+	if exit != 0 || stderr != "" || !strings.Contains(stdout, "demo-skill") || strings.Contains(stdout, "Demo instructions.") {
+		t.Fatalf("context export skill index: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
+	}
+	stdout, stderr, exit = execCmd(root, "--json", "resume")
+	if exit != 0 || stderr != "" || !strings.Contains(stdout, "demo-skill") || strings.Contains(stdout, "Demo instructions.") {
+		t.Fatalf("resume skill index: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
 	}
 }

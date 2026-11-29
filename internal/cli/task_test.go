@@ -110,17 +110,18 @@ func testTaskAndStatusCLI(t *testing.T, bin string) {
 		t.Fatalf("unexpected start resp: %+v", tr)
 	}
 
-	stdout, stderr, exit = execCmd(root, "--json", "task", "advance", "--step", "s1", "--next", "Write tests")
+	stdout, stderr, exit = execCmd(root, "--json", "task", "advance", "--step", "s1", "--next", "Write tests", "--batch", "18", "--ref", "app.txt")
 	if exit != 0 || stderr != "" {
 		t.Fatalf("task advance: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
 	}
 	tr = decodeTask(stdout)
-	if !tr.OK || tr.Command != "task advance" || tr.Data.Revision != 3 || !slices.Equal(tr.Data.Task.Completed, []string{"s1"}) {
+	if !tr.OK || tr.Command != "task advance" || tr.Data.Revision != 3 || !slices.Equal(tr.Data.Task.Completed, []string{"s1"}) ||
+		tr.Data.Task.Batch == nil || *tr.Data.Task.Batch != "18" || !slices.Contains(tr.Data.Task.References, "app.txt") {
 		t.Fatalf("unexpected advance resp: %+v", tr)
 	}
 
 	// Idempotent replay keeps revision 3.
-	stdout, _, exit = execCmd(root, "--json", "task", "advance", "--step", "s1", "--next", "Write tests")
+	stdout, _, exit = execCmd(root, "--json", "task", "advance", "--step", "s1", "--next", "Write tests", "--batch", "18", "--ref", "app.txt")
 	if exit != 0 || decodeTask(stdout).Data.Revision != 3 {
 		t.Fatalf("idempotent replay: exit=%d stdout=%q", exit, stdout)
 	}

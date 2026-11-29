@@ -23,7 +23,7 @@ Usage:
   wefto [--workspace DIR] [--json] doctor
   wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
   wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
-  wefto [--workspace DIR] [--json] memory consolidate
+  wefto [--workspace DIR] [--json] memory <add|consolidate> [OPTIONS]
   wefto [--workspace DIR] [--json] update [--apply]
   wefto [--workspace DIR] [--json] adapter <list|specs>
 
@@ -49,6 +49,8 @@ type options struct {
 	riskOverride   *string
 	skillName      string
 	applyUpdate    bool
+	applyMemory    bool
+	memoryEntry    memoryAddOptions
 	compatTools    []string
 }
 
@@ -194,6 +196,9 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "skill activate" {
 		r.Data, output, r.Error, exit = runSkillActivate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "memory add" {
+		r.Data, output, r.Error, exit = runMemoryAdd(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "memory consolidate" {
 		r.Data, output, r.Error, exit = runMemoryConsolidate(opts)

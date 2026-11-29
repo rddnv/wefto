@@ -102,6 +102,16 @@ func (w *Workspace) buildContinuityPacket(records Records, active *Task, comp Co
 	}
 
 	var body strings.Builder
+
+	// Progressive disclosure: surface compact discovered Agent Skills metadata
+	// (names, sanitized descriptions, paths — never full instructions) within budget.
+	if skillDisc, err := w.DiscoverSkills(); err == nil && len(skillDisc.Skills) > 0 {
+		skillsBlock := formatBudgetedSkillsIndex(skillDisc.Skills, budget-len(header)-len(formatFooter(len(candidates))))
+		if skillsBlock != "" {
+			body.WriteString(skillsBlock)
+		}
+	}
+
 	included := 0
 	omitted := 0
 	for i, cand := range candidates {
@@ -144,6 +154,50 @@ func (w *Workspace) buildContinuityPacket(records Records, active *Task, comp Co
 		BudgetBytes:  budget,
 		OmittedCount: omitted,
 	}, nil
+}
+
+func formatBudgetedSkillsIndex(skills []SkillMetadata, maxBytes int) string {
+	if len(skills) == 0 || maxBytes <= 0 {
+		return ""
+	}
+	const heading = "\n## Available skills\n"
+	if len(heading) >= maxBytes {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString(heading)
+	added := 0
+	for _, s := range skills {
+		desc := sanitizeSkillSummary(s.Description)
+		line := fmt.Sprintf("- `%s` (`%s`): %s\n", s.Name, s.Path, desc)
+		if b.Len()+len(line) > maxBytes {
+			break
+		}
+		b.WriteString(line)
+		added++
+	}
+	if added == 0 {
+		return ""
+	}
+	return b.String()
+}
+
+func sanitizeSkillSummary(raw string) string {
+	line := strings.TrimSpace(strings.ReplaceAll(strings.ReplaceAll(raw, "\r", " "), "\n", " "))
+	if matchesSecretLine(line) {
+		return "[REDACTED]"
+	}
+	var b strings.Builder
+	for _, r := range line {
+		if r == '\t' || (!unicode.IsControl(r) && r != '\u202e') {
+			b.WriteRune(r)
+		}
+	}
+	s := strings.TrimSpace(b.String())
+	if len(s) > 160 {
+		s = truncateUTF8(s, 157) + "..."
+	}
+	return s
 }
 
 func (w *Workspace) renderContextHeader(records Records, active *Task, currentGit *Git, comp Comparison, evidenceStatus string, limitations []string) string {

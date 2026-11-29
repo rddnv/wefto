@@ -78,6 +78,42 @@ func (w *Workspace) WriteState(before Stamp, revision int, next State) error {
 	return w.replace(change, newFileMode(), w.manifestGuard(manifestStamp))
 }
 
+// WriteMemory writes .wefto/memory.md atomically under the workspace lock after
+// rechecking the caller's snapshot and validating UTF-8 text constraints.
+func (w *Workspace) WriteMemory(before Stamp, next []byte) error {
+	if before.info == nil {
+		return fmt.Errorf("%w: memory snapshot is required", ErrConflict)
+	}
+	if err := textRecord(next); err != nil {
+		return err
+	}
+	change := Change{Path: MemoryPath, Before: before, After: next}
+	unlock, err := w.beginWrite()
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if err := w.requireIdle(); err != nil {
+		return err
+	}
+	_, manifestStamp, err := w.writeManifest()
+	if err != nil {
+		return err
+	}
+	_, stamp, err := w.inspect(MemoryPath)
+	if err != nil {
+		return err
+	}
+	if !before.matches(stamp) {
+		return fmt.Errorf("%w: memory file changed concurrently", ErrConflict)
+	}
+	mode := newFileMode()
+	if stamp.info != nil {
+		mode = stamp.info.Mode().Perm()
+	}
+	return w.replace(change, mode, w.manifestGuard(manifestStamp))
+}
+
 func (w *Workspace) beginWrite() (func(), error) {
 	if err := localVolume(w.root); err != nil {
 		return nil, err

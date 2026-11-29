@@ -9,8 +9,8 @@ import (
 )
 
 const taskHelpText = `Usage:
-  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF
-  wefto [--workspace DIR] [--json] task advance --step ID --next TEXT
+  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF [--batch ID] [--ref REF]...
+  wefto [--workspace DIR] [--json] task advance --step ID --next TEXT [--batch ID] [--ref REF]...
   wefto [--workspace DIR] [--json] task finish
   wefto [--workspace DIR] [--json] task block --reason TEXT
   wefto [--workspace DIR] [--json] task unblock --next TEXT
@@ -19,8 +19,8 @@ Manage the active task lifecycle in revisioned workspace state.
 `
 
 const (
-	taskStartHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF\n\nCreate and activate one task with a validated local acceptance reference.\n"
-	taskAdvanceHelp = "Usage:\n  wefto [--workspace DIR] [--json] task advance --step ID --next TEXT\n\nRecord a completed step and update the next action.\n"
+	taskStartHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF [--batch ID] [--ref REF]...\n\nCreate and activate one task with a validated local acceptance reference.\n"
+	taskAdvanceHelp = "Usage:\n  wefto [--workspace DIR] [--json] task advance --step ID --next TEXT [--batch ID] [--ref REF]...\n\nRecord a completed step and update the next action.\n"
 	taskFinishHelp  = "Usage:\n  wefto [--workspace DIR] [--json] task finish\n\nComplete the active task after verifying acceptance, blockers, and attributable evidence.\n"
 	taskBlockHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task block --reason TEXT\n\nBlock the active in-progress task with a stated reason.\n"
 	taskUnblockHelp = "Usage:\n  wefto [--workspace DIR] [--json] task unblock --next TEXT\n\nClear blockers on the active blocked task and record the next action.\n"
@@ -34,6 +34,8 @@ type taskOptions struct {
 	step       string
 	next       string
 	reason     string
+	batch      *string
+	refs       []string
 }
 
 func parseTask(opts options, args []string) (options, string) {
@@ -57,13 +59,17 @@ func parseTask(opts options, args []string) (options, string) {
 			opts.helpText = taskStartHelp
 			return opts, ""
 		}
-		vals, msg := parseFlags(rest, []string{"--id", "--objective", "--acceptance"})
+		vals, multi, msg := parseFlagsWithExtras(rest, []string{"--id", "--objective", "--acceptance"}, []string{"--batch"}, []string{"--ref"})
 		if msg != "" {
 			return opts, msg
 		}
 		opts.task.id = vals["--id"]
 		opts.task.objective = vals["--objective"]
 		opts.task.acceptance = vals["--acceptance"]
+		if b, ok := vals["--batch"]; ok {
+			opts.task.batch = &b
+		}
+		opts.task.refs = multi["--ref"]
 		return opts, ""
 	case "advance":
 		opts.command = "task advance"
@@ -72,12 +78,16 @@ func parseTask(opts options, args []string) (options, string) {
 			opts.helpText = taskAdvanceHelp
 			return opts, ""
 		}
-		vals, msg := parseFlags(rest, []string{"--step", "--next"})
+		vals, multi, msg := parseFlagsWithExtras(rest, []string{"--step", "--next"}, []string{"--batch"}, []string{"--ref"})
 		if msg != "" {
 			return opts, msg
 		}
 		opts.task.step = vals["--step"]
 		opts.task.next = vals["--next"]
+		if b, ok := vals["--batch"]; ok {
+			opts.task.batch = &b
+		}
+		opts.task.refs = multi["--ref"]
 		return opts, ""
 	case "finish":
 		opts.command = "task finish"
@@ -122,31 +132,50 @@ func parseTask(opts options, args []string) (options, string) {
 }
 
 func parseFlags(args []string, required []string) (map[string]string, string) {
-	allowed := make(map[string]bool, len(required))
+	vals, _, msg := parseFlagsWithExtras(args, required, nil, nil)
+	return vals, msg
+}
+
+func parseFlagsWithExtras(args []string, required []string, optional []string, repeatable []string) (map[string]string, map[string][]string, string) {
+	singleAllowed := make(map[string]bool, len(required)+len(optional))
 	for _, flag := range required {
-		allowed[flag] = true
+		singleAllowed[flag] = true
 	}
-	values := make(map[string]string, len(required))
+	for _, flag := range optional {
+		singleAllowed[flag] = true
+	}
+	repeatAllowed := make(map[string]bool, len(repeatable))
+	for _, flag := range repeatable {
+		repeatAllowed[flag] = true
+	}
+	values := make(map[string]string, len(required)+len(optional))
+	multi := make(map[string][]string, len(repeatable))
 	for i := 0; i < len(args); i++ {
 		flag := args[i]
-		if !allowed[flag] {
-			return nil, "Unknown option or extra operand."
+		if !singleAllowed[flag] && !repeatAllowed[flag] {
+			return nil, nil, "Unknown option or extra operand."
 		}
-		if _, seen := values[flag]; seen {
-			return nil, "An option was repeated."
+		if singleAllowed[flag] {
+			if _, seen := values[flag]; seen {
+				return nil, nil, "An option was repeated."
+			}
 		}
 		if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "--") {
-			return nil, "An option is missing a nonblank value."
+			return nil, nil, "An option is missing a nonblank value."
 		}
 		i++
-		values[flag] = args[i]
+		if repeatAllowed[flag] {
+			multi[flag] = append(multi[flag], args[i])
+		} else {
+			values[flag] = args[i]
+		}
 	}
 	for _, flag := range required {
 		if _, ok := values[flag]; !ok {
-			return nil, "Missing required option."
+			return nil, nil, "Missing required option."
 		}
 	}
-	return values, ""
+	return values, multi, ""
 }
 
 func runTask(opts options) (map[string]any, string, *failure, int) {
@@ -163,9 +192,15 @@ func runTask(opts options) (map[string]any, string, *failure, int) {
 	)
 	switch opts.task.subcommand {
 	case "start":
-		task, revision, err = w.StartTask(opts.task.id, opts.task.objective, opts.task.acceptance)
+		task, revision, err = w.StartTaskWithOptions(opts.task.id, opts.task.objective, opts.task.acceptance, workspace.TaskOptions{
+			Batch:      opts.task.batch,
+			References: opts.task.refs,
+		})
 	case "advance":
-		task, revision, err = w.AdvanceTask(opts.task.step, opts.task.next)
+		task, revision, err = w.AdvanceTaskWithOptions(opts.task.step, opts.task.next, workspace.TaskOptions{
+			Batch:      opts.task.batch,
+			References: opts.task.refs,
+		})
 	case "finish":
 		task, revision, err = w.FinishTask()
 	case "block":

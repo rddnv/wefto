@@ -21,17 +21,94 @@ type MemoryConsolidationPreview struct {
 	UnchangedCount     int                     `json:"unchanged_count"`
 	Proposals          []ConsolidationProposal `json:"proposals"`
 	ProtectedPreserved bool                    `json:"protected_preserved"`
+	Applied            bool                    `json:"applied"`
+	AppliedCount       int                     `json:"applied_count"`
+	SkippedConflicts   int                     `json:"skipped_conflicts"`
 }
 
 // PreviewMemoryConsolidation inspects .wefto/memory.md read-only and proposes
 // traceable deduplications, supersessions, and conflicts for human review
 // without mutating files or dropping provenance.
 func (w *Workspace) PreviewMemoryConsolidation() (MemoryConsolidationPreview, error) {
-	records, err := w.ReadRecords()
+	return w.ConsolidateMemory(false)
+}
+
+// ConsolidateMemory previews consolidation proposals by default. When apply is
+// true, it atomically applies only non-conflicting duplicate and supersession
+// proposals to .wefto/memory.md while preserving manual prose, provenance, and
+// leaving conflict entries untouched.
+func (w *Workspace) ConsolidateMemory(apply bool) (MemoryConsolidationPreview, error) {
+	if !apply {
+		records, err := w.ReadRecords()
+		if err != nil {
+			return MemoryConsolidationPreview{}, err
+		}
+		return BuildMemoryConsolidationPreview(records.Memory), nil
+	}
+	raw, stamp, err := w.inspect(MemoryPath)
 	if err != nil {
 		return MemoryConsolidationPreview{}, err
 	}
-	return BuildMemoryConsolidationPreview(records.Memory), nil
+	markdown := string(raw)
+	preview := BuildMemoryConsolidationPreview(markdown)
+
+	replacements := map[string]string{}
+	for _, prop := range preview.Proposals {
+		key := strings.ToLower(strings.TrimSpace(prop.Topic))
+		if prop.Kind == "conflict" || prop.ProposedEntry == nil {
+			preview.SkippedConflicts++
+			continue
+		}
+		candidate := *prop.ProposedEntry
+		if strings.TrimSpace(candidate.ReviewTrigger) == "" {
+			for _, old := range prop.OldEntries {
+				if strings.TrimSpace(old.ReviewTrigger) != "" {
+					candidate.ReviewTrigger = old.ReviewTrigger
+					break
+				}
+			}
+			if strings.TrimSpace(candidate.ReviewTrigger) == "" {
+				candidate.ReviewTrigger = "Recheck when this topic changes."
+			}
+		}
+		formatted, err := FormatMemoryEntry(candidate)
+		if err != nil {
+			return MemoryConsolidationPreview{}, err
+		}
+		replacements[key] = formatted
+	}
+	if len(replacements) == 0 {
+		return preview, nil
+	}
+
+	hadTrailingNL := strings.HasSuffix(markdown, "\n")
+	trimmed := strings.TrimSuffix(markdown, "\n")
+	lines := strings.Split(trimmed, "\n")
+	emitted := map[string]bool{}
+	outLines := make([]string, 0, len(lines))
+	for _, line := range lines {
+		if entry, ok := parseMemoryLine(line); ok {
+			key := strings.ToLower(strings.TrimSpace(entry.Topic))
+			if replacement, applyTopic := replacements[key]; applyTopic {
+				if !emitted[key] {
+					outLines = append(outLines, replacement)
+					emitted[key] = true
+				}
+				continue
+			}
+		}
+		outLines = append(outLines, line)
+	}
+	next := strings.Join(outLines, "\n")
+	if hadTrailingNL || next != "" {
+		next += "\n"
+	}
+	if err := w.WriteMemory(stamp, []byte(next)); err != nil {
+		return MemoryConsolidationPreview{}, err
+	}
+	preview.Applied = true
+	preview.AppliedCount = len(emitted)
+	return preview, nil
 }
 
 // BuildMemoryConsolidationPreview computes deterministic, provenance-preserving
