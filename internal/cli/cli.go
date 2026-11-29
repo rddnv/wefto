@@ -20,6 +20,7 @@ Usage:
   wefto [--workspace DIR] [--json] context export [--budget-bytes N]
   wefto [--workspace DIR] [--json] verify [--check ID]... [--allow-run]
   wefto [--workspace DIR] [--json] doctor
+  wefto [--workspace DIR] [--json] policy evaluate [--risk low|medium|high] [--allow-run]
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -39,6 +40,7 @@ type options struct {
 	budgetBytes    *int
 	checkIDs       []string
 	allowRun       bool
+	riskOverride   *string
 }
 
 type result struct {
@@ -60,7 +62,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -105,6 +107,9 @@ func parse(args []string) (options, string) {
 		case "doctor":
 			opts.command = "doctor"
 			return parseDoctor(opts, args[i+1:])
+		case "policy":
+			opts.command = "policy"
+			return parsePolicy(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -153,6 +158,9 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "doctor" {
 		r.Data, output, r.Error, exit = runDoctor(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "policy evaluate" {
+		r.Data, output, r.Error, exit = runPolicyEvaluate(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}
