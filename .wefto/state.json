@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 85,
+  "revision": 86,
   "active_task": "post-audit-fixes",
   "tasks": [
     {
@@ -7151,7 +7151,7 @@
         "committed-scope",
         "release-inventory"
       ],
-      "next_action": "Await owner decision on tagging and publishing v0.1.0.",
+      "next_action": "Wefto v0.1.1 was published from 949c922 to https://github.com/rddnv/wefto/releases/tag/v0.1.1. All eight downloaded assets matched the verified local files. Await the next assignment.",
       "blockers": [],
       "references": [
         "docs/contracts/cli.md"
