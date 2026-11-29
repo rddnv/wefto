@@ -95,6 +95,10 @@ func bootstrapPath(path string) bool {
 // Apply stages a complete plan, snapshots originals, and publishes the manifest last.
 // Each change's zero stamp means exclusive creation. All paths are relative to w.
 func (w *Workspace) Apply(operation string, changes []Change) error {
+	return w.apply(operation, changes, nil)
+}
+
+func (w *Workspace) apply(operation string, changes []Change, checkPreserved func() error) error {
 	if err := validateIntent(PlanIntent(operation, changes)); err != nil {
 		return err
 	}
@@ -160,6 +164,11 @@ func (w *Workspace) Apply(operation string, changes []Change) error {
 	if bootstrap && !installed {
 		return invalid("first transaction must publish a manifest")
 	}
+	if checkPreserved != nil {
+		if err := checkPreserved(); err != nil {
+			return err
+		}
+	}
 	if err := mkdirAt(w.root, transactionDir); err != nil {
 		return err
 	}
@@ -169,7 +178,15 @@ func (w *Workspace) Apply(operation string, changes []Change) error {
 	if err := w.boundary("transaction claimed"); err != nil {
 		return err
 	}
-	return w.stageAndApply(j, changes, old, bootstrap, w.manifestGuard(manifestStamp))
+	confirmManifest := w.manifestGuard(manifestStamp)
+	return w.stageAndApply(j, changes, old, bootstrap, func() error {
+		if checkPreserved != nil {
+			if err := checkPreserved(); err != nil {
+				return err
+			}
+		}
+		return confirmManifest()
+	})
 }
 
 func authorizeChange(manifest Manifest, bootstrap bool, change Change, old []byte) error {

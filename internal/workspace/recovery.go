@@ -160,6 +160,19 @@ func (w *Workspace) reconcile(txn *os.File, j journal) error {
 		state[i].after = data
 	}
 	if rollingBack {
+		if bootstrap {
+			exists, err := existsAt(w.root, ".wefto")
+			if err != nil {
+				return err
+			}
+			if exists {
+				if err := w.verifyMetadata(txn); err != nil {
+					return err
+				}
+			} else if !allOld {
+				return fmt.Errorf("%w: bootstrap metadata directory is missing", ErrConflict)
+			}
+		}
 		for i, e := range j.Entries {
 			if e.Old == "" || state[i].stamp.SHA256() == e.Old {
 				continue

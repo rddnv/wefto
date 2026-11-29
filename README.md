@@ -6,7 +6,16 @@ Wefto is a local-first development harness for carrying project knowledge and ve
 
 ## Development setup
 
-The CLI foundation supports help and version output. Build it with Go 1.24.3 or newer using `go build -o wefto ./cmd/wefto` (`wefto.exe` on Windows). Run `./wefto --help` or `./wefto --json --version`. Begin development at [AGENTS.md](AGENTS.md). Workspace commands are assigned to later batches.
+Build Wefto with Go 1.24.3 or newer using `go build -o wefto ./cmd/wefto` (`wefto.exe` on Windows). Preview adoption of an existing directory:
+
+```sh
+wefto --workspace /path/to/project init --dry-run
+wefto --workspace /path/to/project init
+```
+
+Initialization preserves existing project instructions and README files, creates the missing baseline, and reports likely stack components. Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category. See the [CLI contract](docs/contracts/cli.md#operations).
+
+Begin Wefto development at [AGENTS.md](AGENTS.md).
 
 Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), or [batch roadmap](docs/roadmap.md) according to your task. The foundation check is documented in [verification](docs/verification.md).
 

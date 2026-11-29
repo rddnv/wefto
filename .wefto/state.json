@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 15,
-  "active_task": "workspace-storage",
+  "revision": 18,
+  "active_task": "initialization-adoption",
   "tasks": [
     {
       "id": "foundation",
@@ -287,12 +287,13 @@
       "batch": "03",
       "objective": "Initialize empty and existing projects while preserving existing files on repeat runs.",
       "acceptance": "docs/roadmap.md#batch-03",
-      "status": "blocked",
-      "completed": [],
-      "next_action": "Batch 02 workspace storage acceptance is complete. When assigned, begin 03.a with deterministic inventory and collision planning.",
-      "blockers": [
-        "Batch 03 is awaiting assignment."
+      "status": "in_progress",
+      "completed": [
+        "03.a",
+        "03.b"
       ],
+      "next_action": "Verify 03.c stack markers, ignore rules, overrides and cross-platform regressions.",
+      "blockers": [],
       "references": [
         "docs/roadmap.md#batch-02",
         "docs/roadmap.md#batch-03",
@@ -1260,5 +1261,5 @@
     }
   ],
   "checkpoint": null,
-  "next_batch": "03"
+  "next_batch": null
 }

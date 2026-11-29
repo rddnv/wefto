@@ -32,6 +32,10 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Record unavailable runners and failed fixtures separately. Close Batch 02 only after the required native Windows tests pass. [GitHub-hosted runner labels](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 
+## Initialization and adoption checks
+
+Run `go test -count=1 -run TestInit -v ./internal/workspace` for the initialization portions of T01, T02 and T08. Run `go test -count=1 -run TestExecutable -v ./internal/cli` to exercise the CLI, preview parity, exact target selection, and staged versus unstaged preservation in a disposable Git repository. The complete Go suite covers regressions. Use a filesystem approved for safe writes and permission to create test symlinks.
+
 ## Check results and evidence
 
 Run the actual project command on identified inputs. For arbitrary external checks, snapshot permitted workspace inputs and authorized check definitions before and after execution. Include changes to path membership and compare index identity where relevant. HEAD alone cannot identify a dirty tree. Record exclusions, dependency/tool versions and environmental assumptions. Record exit, timeout and outcome even if other checks succeed. A changed or incompletely identified input set gives stale or unknown freshness.

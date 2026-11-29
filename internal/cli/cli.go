@@ -1,4 +1,4 @@
-// Package cli implements the command line boundary without workspace access.
+// Package cli implements the command line boundary.
 package cli
 
 import (
@@ -12,17 +12,21 @@ const helpText = `Wefto — Different agents. One continuous thread.
 
 Usage:
   wefto [--workspace DIR] [--json] [--help | --version]
+  wefto [--workspace DIR] [--json] init [--dry-run]
 
 Options:
-  --workspace DIR  Select a workspace for commands that use one.
+  --workspace DIR  Select a workspace directory.
   --json           Emit a versioned JSON result.
   --help           Show this help.
   --version        Show the build version.
 `
 
 type options struct {
-	json    bool
-	command string
+	json      bool
+	command   string
+	workspace string
+	dryRun    bool
+	initHelp  bool
 }
 
 type result struct {
@@ -44,7 +48,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version":
+		case "--json", "--workspace", "--help", "--version", "init":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -64,6 +68,10 @@ func parse(args []string) (options, string) {
 				return opts, "The workspace option requires a directory value."
 			}
 			i++
+			opts.workspace = args[i]
+		case "init":
+			opts.command = "init"
+			return parseInit(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -76,8 +84,7 @@ func parse(args []string) (options, string) {
 	return opts, ""
 }
 
-// Run renders one result and returns the process exit code. It performs no
-// workspace discovery, configuration loading, or file mutation.
+// Run renders one result and returns the process exit code.
 func Run(args []string, stdout, stderr io.Writer, version string) int {
 	opts, message := parse(args)
 	r := result{SchemaVersion: 1, Command: opts.command, OK: message == ""}
@@ -86,6 +93,13 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	if message != "" {
 		exit = 2
 		r.Error = &failure{Code: "usage_error", Message: message}
+	} else if opts.initHelp {
+		r.Command = "help"
+		r.Data = map[string]any{"text": initHelpText}
+		output = initHelpText
+	} else if opts.command == "init" {
+		r.Data, output, r.Error, exit = runInit(opts)
+		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}
 		output = "wefto " + version + "\n"
@@ -96,8 +110,14 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 	var err error
 	if opts.json {
 		err = json.NewEncoder(stdout).Encode(r)
-	} else if message != "" {
-		_, err = fmt.Fprintln(stderr, message)
+	} else if r.Error != nil {
+		if output != "" {
+			_, err = io.WriteString(stdout, output)
+		}
+		_, diagnosticErr := fmt.Fprintln(stderr, r.Error.Message)
+		if err == nil {
+			err = diagnosticErr
+		}
 	} else {
 		_, err = io.WriteString(stdout, output)
 	}
