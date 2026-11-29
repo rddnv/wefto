@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 10,
+  "revision": 11,
   "active_task": "workspace-storage",
   "tasks": [
     {
@@ -364,9 +364,10 @@
       "acceptance": "docs/roadmap.md#batch-02",
       "status": "in_progress",
       "completed": [
-        "02.a"
+        "02.a",
+        "02.b"
       ],
-      "next_action": "Implement and verify 02.b: bounded discovery and directory-relative reads.",
+      "next_action": "Implement and verify 02.c: serialized atomic writes and recoverable transactions; run the complete acceptance suite.",
       "blockers": [],
       "references": [
         "docs/contracts/workspace.md",
