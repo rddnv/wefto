@@ -146,3 +146,5 @@ Wefto's own repository configures argv-only checks in [.wefto/config.yaml](../.w
 - `wefto memory add` and `wefto memory consolidate [--apply]` for durable lessons in [.wefto/memory.md](../.wefto/memory.md).
 
 Local Git commits and `next_batch` updates remain explicit developer-reviewed steps; protected rules in [AGENTS.md](../AGENTS.md) require explicit owner approval before any edit.
+
+Worker cancellation requires the ownership marker and filesystem identity recorded at assignment. For older assignments without this evidence, inspect the directory and preserve any worker edits before manual cleanup. Git reconciliation checks committed differences from the assignment base as well as pending changes.

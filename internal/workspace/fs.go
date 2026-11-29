@@ -83,6 +83,9 @@ func Discover(start string, explicit bool) (*Workspace, error) {
 func (w *Workspace) Close() error { return w.root.Close() }
 func (w *Workspace) Path() string { return w.path }
 
+// DirectoryID identifies the filesystem object held by this workspace handle.
+func (w *Workspace) DirectoryID() (string, error) { return directoryIdentity(w.root) }
+
 // Stamp identifies both the bytes and filesystem object observed by a caller.
 // A zero Stamp is a precondition that the destination does not exist.
 type Stamp struct {

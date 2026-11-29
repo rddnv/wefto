@@ -155,6 +155,17 @@ func testReviewEvalReleaseCLI(t *testing.T, bin string) {
 		t.Fatalf("release verify: exit=%d stdout=%q stderr=%q", exit, stdout, stderr)
 	}
 
+	empty := t.TempDir()
+	for name, contents := range map[string]string{"release-manifest.json": "{}", "SHA256SUMS.txt": "unused  missing.zip\n"} {
+		if err := os.WriteFile(filepath.Join(empty, name), []byte(contents), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stdout, _, exit = execCmd(repoRoot, "--json", "release", "verify", "--dir", empty)
+	if exit == 0 || !strings.Contains(stdout, `"ok":false`) {
+		t.Fatalf("empty manifest verified: %s", stdout)
+	}
+
 	// Tamper archive -> release verify must fail with exit 4 (conflict).
 	archivePath := filepath.Join(outDir, relResp.Data.Artifacts[0].Archive)
 	if err := os.WriteFile(archivePath, []byte("corrupted"), 0600); err != nil {

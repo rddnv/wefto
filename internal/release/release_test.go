@@ -166,3 +166,53 @@ func extractZipBinary(t *testing.T, archivePath, dstPath string) {
 		t.Fatal(err)
 	}
 }
+
+func TestVerifyReleaseInventory(t *testing.T) {
+	dir := t.TempDir()
+	target := Target{"linux", "amd64"}
+	binary, archive := target.names("v1")
+	path := filepath.Join(dir, archive)
+	if err := os.WriteFile(path, []byte("archive"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	sum, size, err := hashFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Artifact{target.OS, target.Arch, binary, archive, sum, size}
+	m := ReleaseManifest{1, "v1", "go1.24.3", "Apache-2.0", false, []Artifact{a}}
+	line := sum + "  " + archive + "\n"
+	sums := filepath.Join(dir, "SHA256SUMS.txt")
+	for _, tc := range []struct {
+		name      string
+		artifacts []Artifact
+		sums      string
+		extra     bool
+		valid     bool
+	}{
+		{"single target", []Artifact{a}, line, false, true},
+		{"no artifacts", nil, line, false, false},
+		{"duplicate artifact", []Artifact{a, a}, line, false, false},
+		{"duplicate checksum", []Artifact{a}, line + line, false, false},
+		{"extra checksum", []Artifact{a}, line + sum + "  missing.zip\n", false, false},
+		{"unlisted archive", []Artifact{a}, line, true, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m.Artifacts = tc.artifacts
+			if err := os.WriteFile(sums, []byte(tc.sums), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if tc.extra {
+				extra := filepath.Join(dir, "old.zip")
+				if err := os.WriteFile(extra, nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				defer os.Remove(extra)
+			}
+			err := VerifyChecksums(dir, m)
+			if tc.valid && err != nil || !tc.valid && !errors.Is(err, ErrChecksumMismatch) {
+				t.Fatalf("verify: %v", err)
+			}
+		})
+	}
+}

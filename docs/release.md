@@ -25,6 +25,8 @@ Each release directory contains the target archives, `SHA256SUMS.txt`, and `rele
 
 ## Install, verify, upgrade, and uninstall
 
+Use a separate output directory for each release. Verification requires a nonempty manifest, one matching checksum per target, and exactly the listed ZIP or tar.gz archives. A single explicitly selected target is a valid release set.
+
 ### Verify checksums before installing
 
 ```sh

@@ -23,6 +23,7 @@ const (
 	gitTimeout      = 20 * time.Second
 )
 
+var commitID = regexp.MustCompile(`^(?:[0-9a-f]{40}|[0-9a-f]{64})$`)
 var workerIDPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 
 // Provision creates a new isolated parallel assignment (using an inert detached
@@ -129,8 +130,7 @@ func LoadAssignment(parent *workspace.Workspace, workerID string) (Assignment, e
 	if !workerIDPattern.MatchString(workerID) {
 		return Assignment{}, fmt.Errorf("%w: invalid worker ID", ErrInvalidScope)
 	}
-	metaPath := filepath.Join(parent.Path(), filepath.FromSlash(parallelMetaDir), workerID+".json")
-	raw, err := os.ReadFile(metaPath)
+	raw, err := parent.ReadFile(parallelMetaDir + "/" + workerID + ".json")
 	if errors.Is(err, fs.ErrNotExist) {
 		return Assignment{}, ErrNotFound
 	}
@@ -140,6 +140,9 @@ func LoadAssignment(parent *workspace.Workspace, workerID string) (Assignment, e
 	var a Assignment
 	if err := json.Unmarshal(raw, &a); err != nil {
 		return Assignment{}, fmt.Errorf("%w: invalid assignment metadata", ErrInvalidScope)
+	}
+	if a.WorkerID != workerID || a.ParentDir != parent.Path() {
+		return Assignment{}, ErrInvalidScope
 	}
 	return a, nil
 }
@@ -192,11 +195,8 @@ func createGitWorktreeAssignment(parent *workspace.Workspace, gitBin, head, work
 	if err != nil {
 		return Assignment{}, err
 	}
-	if err := os.MkdirAll(filepath.Dir(isolatedDir), 0700); err != nil {
+	if err := reserveDirectory(parent.Path(), isolatedDir); err != nil {
 		return Assignment{}, err
-	}
-	if _, err := os.Lstat(isolatedDir); err == nil {
-		return Assignment{}, fmt.Errorf("%w: target isolated directory already exists", ErrConflict)
 	}
 	baseArgs, err := inertGitArgs(gitBin, parent.Path())
 	if err != nil {
@@ -209,7 +209,6 @@ func createGitWorktreeAssignment(parent *workspace.Workspace, gitBin, head, work
 
 	cleanupOnErr := func() {
 		_ = removeGitWorktree(gitBin, parent.Path(), isolatedDir)
-		_ = os.RemoveAll(isolatedDir)
 	}
 
 	// Ensure isolated workspace has its own .wefto metadata (init if uncommitted in HEAD).
@@ -251,7 +250,7 @@ func createGitWorktreeAssignment(parent *workspace.Workspace, gitBin, head, work
 		}
 	}
 
-	return Assignment{
+	return markOwned(workerWS, Assignment{
 		SchemaVersion:     1,
 		WorkerID:          workerID,
 		TaskID:            taskID,
@@ -263,7 +262,7 @@ func createGitWorktreeAssignment(parent *workspace.Workspace, gitBin, head, work
 		BaseDigests:       baseDigests,
 		IsolationMode:     ModeGitWorktree,
 		OSIsolation:       IsolationNotice,
-	}, nil
+	})
 }
 
 func detectGitWithHead(dir string) (string, string, bool) {
@@ -289,7 +288,7 @@ func detectGitWithHead(dir string) (string, string, bool) {
 	return gitBin, head, true
 }
 
-func listWorktreeDirtyPaths(worktreeDir string) ([]string, error) {
+func listWorktreeDirtyPaths(worktreeDir, baseHead string) ([]string, error) {
 	gitBin, err := execLookGit()
 	if err != nil {
 		return nil, err
@@ -303,7 +302,18 @@ func listWorktreeDirtyPaths(worktreeDir string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	paths := []string{}
+	if !commitID.MatchString(baseHead) {
+		return nil, ErrInvalidScope
+	}
+	committed, err := runInertGit(gitBin, worktreeDir, append(slices.Clone(baseArgs),
+		"diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", baseHead, "HEAD", "--")...)
+	if err != nil {
+		return nil, err
+	}
+	paths := strings.Split(strings.TrimSuffix(string(committed), "\x00"), "\x00")
+	if len(committed) == 0 {
+		paths = nil
+	}
 	tokens := bytes.Split(out, []byte{0})
 	for i := 0; i < len(tokens); i++ {
 		rec := tokens[i]
@@ -333,7 +343,6 @@ func removeGitWorktree(gitBin, parentDir, isolatedDir string) error {
 		return err
 	}
 	_, removeErr := runInertGit(gitBin, parentDir, append(slices.Clone(baseArgs), "worktree", "remove", "--force", isolatedDir)...)
-	_, _ = runInertGit(gitBin, parentDir, append(slices.Clone(baseArgs), "worktree", "prune")...)
 	return removeErr
 }
 

@@ -132,10 +132,13 @@ func runReleaseVerify(opts options) (map[string]any, string, *failure, int) {
 	if err := checkJSONDuplicateKeys(raw); err != nil {
 		return nil, "", &failure{"workspace_error", "release-manifest.json is malformed or contains duplicate keys."}, 3
 	}
-	var manifest release.ReleaseManifest
+	var document struct {
+		release.ReleaseManifest
+		Published *bool `json:"publish_authorized"`
+	}
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&manifest); err != nil {
+	if err := dec.Decode(&document); err != nil || document.Published == nil {
 		return nil, "", &failure{"workspace_error", "Invalid release-manifest.json schema."}, 3
 	}
 	var extra any
@@ -143,6 +146,8 @@ func runReleaseVerify(opts options) (map[string]any, string, *failure, int) {
 		return nil, "", &failure{"workspace_error", "release-manifest.json contains trailing data."}, 3
 	}
 
+	manifest := document.ReleaseManifest
+	manifest.PublishAuthorized = *document.Published
 	if err := release.VerifyChecksums(opts.release.dir, manifest); err != nil {
 		code := "workspace_error"
 		exit := 3

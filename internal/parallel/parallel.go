@@ -32,6 +32,7 @@ var (
 )
 
 type Assignment struct {
+	DirectoryID       string            `json:"directory_id,omitempty"`
 	SchemaVersion     int               `json:"schema_version"`
 	WorkerID          string            `json:"worker_id"`
 	TaskID            string            `json:"task_id"`
@@ -103,7 +104,7 @@ func CreateAssignment(parent *workspace.Workspace, workerID, taskID, isolatedDir
 		}
 	}
 
-	if err := os.MkdirAll(isolatedDir, 0700); err != nil {
+	if err := reserveDirectory(parent.Path(), isolatedDir); err != nil {
 		return Assignment{}, err
 	}
 	workerWS, err := workspace.Open(isolatedDir)
@@ -135,7 +136,7 @@ func CreateAssignment(parent *workspace.Workspace, workerID, taskID, isolatedDir
 		}
 	}
 
-	return Assignment{
+	return markOwned(workerWS, Assignment{
 		SchemaVersion:     1,
 		WorkerID:          workerID,
 		TaskID:            taskID,
@@ -146,7 +147,7 @@ func CreateAssignment(parent *workspace.Workspace, workerID, taskID, isolatedDir
 		BaseDigests:       baseDigests,
 		IsolationMode:     ModeDirectory,
 		OSIsolation:       IsolationNotice,
-	}, nil
+	})
 }
 
 // Reconcile compares the isolated worker against the parent workspace and
@@ -194,7 +195,7 @@ func Reconcile(parent *workspace.Workspace, a Assignment) (Reconciliation, error
 
 	// Check for unauthorized out-of-scope files modified/created in the worker.
 	if a.IsolationMode == ModeGitWorktree {
-		dirtyPaths, gitErr := listWorktreeDirtyPaths(a.IsolatedWorkspace)
+		dirtyPaths, gitErr := listWorktreeDirtyPaths(a.IsolatedWorkspace, a.BaseHead)
 		if gitErr != nil {
 			rec.Conflicts = append(rec.Conflicts, ReconcileConflict{
 				Path:   ".git",
@@ -294,15 +295,46 @@ func Reconcile(parent *workspace.Workspace, a Assignment) (Reconciliation, error
 // CancelAssignment removes an isolated worker directory or detached Git worktree
 // while guaranteeing parent workspace files and Git index remain untouched.
 func CancelAssignment(a Assignment) error {
-	if a.IsolatedWorkspace == "" || a.IsolatedWorkspace == a.ParentDir {
+	if err := verifyAt(a, a.IsolatedWorkspace); err != nil {
+		return err
+	}
+	// Detach the worker from its reusable path and check the moved object
+	// before recursively removing it. A concurrently replaced directory is
+	// preserved for inspection.
+	holding, err := os.MkdirTemp(filepath.Dir(a.IsolatedWorkspace), ".wefto-cancel-")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(holding)
+	detached := filepath.Join(holding, "worker")
+	var gitBin string
+	switch a.IsolationMode {
+	case ModeGitWorktree:
+		gitBin, err = execLookGit()
+		if err != nil {
+			return err
+		}
+		args, err := inertGitArgs(gitBin, a.ParentDir)
+		if err != nil {
+			return err
+		}
+		if _, err := runInertGit(gitBin, a.ParentDir, append(args, "worktree", "move", a.IsolatedWorkspace, detached)...); err != nil {
+			return err
+		}
+	case ModeDirectory:
+		if err := os.Rename(a.IsolatedWorkspace, detached); err != nil {
+			return err
+		}
+	default:
 		return ErrInvalidScope
 	}
-	if a.IsolationMode == ModeGitWorktree && a.ParentDir != "" {
-		if gitBin, err := execLookGit(); err == nil {
-			_ = removeGitWorktree(gitBin, a.ParentDir, a.IsolatedWorkspace)
-		}
+	if err := verifyAt(a, detached); err != nil {
+		return fmt.Errorf("inspect preserved directory %s: %w", detached, err)
 	}
-	return os.RemoveAll(a.IsolatedWorkspace)
+	if a.IsolationMode == ModeGitWorktree {
+		return removeGitWorktree(gitBin, a.ParentDir, detached)
+	}
+	return os.RemoveAll(detached)
 }
 
 func fileDigest(w *workspace.Workspace, rel string) (string, error) {

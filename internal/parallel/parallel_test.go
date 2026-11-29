@@ -104,3 +104,57 @@ func TestParallelWorkersIsolationConflictsCrashAndCancellation(t *testing.T) {
 		t.Fatalf("expected ErrStaleBase after parent state advance, got %v", err)
 	}
 }
+
+func TestWorkerDirectoryOwnership(t *testing.T) {
+	parent, err := workspace.Open(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer parent.Close()
+	if _, err := parent.Init(false); err != nil {
+		t.Fatal(err)
+	}
+
+	existing := t.TempDir()
+	keep := filepath.Join(existing, "README.md")
+	if err := os.WriteFile(keep, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Provision(parent, "w", "task", existing, []string{"README.md"}); !errors.Is(err, ErrConflict) {
+		t.Fatalf("existing destination: %v", err)
+	}
+	if got, err := os.ReadFile(keep); err != nil || string(got) != "original" {
+		t.Fatalf("existing file changed: %q %v", got, err)
+	}
+
+	dst := filepath.Join(t.TempDir(), "worker")
+	a, err := Provision(parent, "w", "task", dst, []string{"README.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacy := a
+	legacy.DirectoryID = ""
+	if err := CancelAssignment(legacy); !errors.Is(err, ErrConflict) {
+		t.Fatalf("legacy cancellation: %v", err)
+	}
+	saved := dst + "-saved"
+	if err := os.Rename(dst, saved); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dst, ".wefto"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	// A copy of the original marker alone does not establish directory identity.
+	if err := os.WriteFile(filepath.Join(dst, ownerMarker), []byte(markerContents(a)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := CancelByID(parent, "w"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("replacement cancellation: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dst, ownerMarker)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := LoadAssignment(parent, "w"); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -92,6 +92,13 @@ func TestGitWorktreeProvisionReconcileAndCancel(t *testing.T) {
 		t.Fatalf("out-of-scope worktree edit not caught: %+v %v", rec2, err)
 	}
 
+	runGitFixture(t, w2Dir, "add", "other.txt")
+	runGitFixture(t, w2Dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "commit", "-m", "worker change")
+	rec2, err = ReconcileByID(parent, "wt2")
+	if !errors.Is(err, ErrConflict) || len(rec2.Conflicts) != 1 || rec2.Conflicts[0].Path != "other.txt" {
+		t.Fatalf("committed scope violation: %+v %v", rec2, err)
+	}
+
 	// Cancel both worktrees -> directories and metadata removed, dirty parent edit untouched!
 	if _, err := CancelByID(parent, "wt1"); err != nil {
 		t.Fatal(err)
