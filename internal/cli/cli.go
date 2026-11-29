@@ -24,6 +24,7 @@ Usage:
   wefto [--workspace DIR] [--json] skill <list|activate> [OPTIONS]
   wefto [--workspace DIR] [--json] memory consolidate
   wefto [--workspace DIR] [--json] update [--apply]
+  wefto [--workspace DIR] [--json] adapter <list|specs>
 
 Options:
   --workspace DIR  Select a workspace directory.
@@ -67,7 +68,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update":
+		case "--json", "--workspace", "--help", "--version", "init", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "skill", "memory", "update", "adapter":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -124,6 +125,9 @@ func parse(args []string) (options, string) {
 		case "update":
 			opts.command = "update"
 			return parseUpdate(opts, args[i+1:])
+		case "adapter":
+			opts.command = "adapter"
+			return parseAdapter(opts, args[i+1:])
 		case "--help":
 			opts.command = "help"
 		case "--version":
@@ -187,6 +191,12 @@ func Run(args []string, stdout, stderr io.Writer, version string) int {
 		r.OK = r.Error == nil
 	} else if opts.command == "update" {
 		r.Data, output, r.Error, exit = runUpdate(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "adapter list" {
+		r.Data, output, r.Error, exit = runAdapterList(opts)
+		r.OK = r.Error == nil
+	} else if opts.command == "adapter specs" {
+		r.Data, output, r.Error, exit = runAdapterSpecs(opts)
 		r.OK = r.Error == nil
 	} else if opts.command == "version" {
 		r.Data = map[string]any{"version": version}
