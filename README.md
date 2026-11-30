@@ -1,30 +1,73 @@
 # Wefto
 <img width="1092" height="363" alt="Frame 225" src="https://github.com/user-attachments/assets/1e2da01f-2432-43e5-9109-32f06634983c" />
 
-Wefto is a local-first development harness for carrying project knowledge and verifiable work between coding agents, editors, and sessions. A developer can leave a task half finished, inspect what changed, and give the next agent a bounded handoff grounded in repository files.
+**Different agents. One continuous thread.**
 
-## Development setup
+Wefto is a local-first continuity layer for AI coding agents and IDEs. Hit a rate limit in one tool, switch models, or move from Zed to VS Code, Cursor, Claude Code, Codex, or Antigravity — and pick up right where you left off without re-explaining the task.
 
-Build Wefto (`github.com/rddnv/wefto`) with Go 1.24.3 or newer using `go build -o wefto ./cmd/wefto` (`wefto.exe` on Windows). Preview adoption of an existing directory:
+Everything lives in your repository (`.wefto/`). No cloud account, no chat-history bloat, and no overwriting your existing files.
+
+## Quick start
+
+### 1. Install or build
+
+Download a binary from [GitHub Releases](https://github.com/rddnv/wefto/releases), or build locally with Go 1.24.3+:
+
+```sh
+go build -o wefto ./cmd/wefto
+```
+
+### 2. Initialize and connect your project
+
+Inside your repository, run:
 
 ```sh
 wefto init
 wefto connect
 ```
 
-Preview initialization or auto-detection without writing files using `--dry-run`:
+Want to preview first without writing any files?
 
 ```sh
-wefto --workspace /path/to/project init --dry-run
-wefto --workspace /path/to/project connect --dry-run
+wefto init --dry-run
+wefto connect --dry-run
 ```
 
-Initialization preserves existing project instructions and README files, creates the six-file baseline (`AGENTS.md` already covers Antigravity and other file-reading agents), and reports likely stack components. Bare `wefto connect` automatically detects installed or workspace-configured tools (`claude`, `codex`, `zed`, `vscode`, `cursor`) and configures their native hooks or MCP servers without overwriting unrelated settings or custom instruction files (optional targeting: `wefto connect <target>`, `wefto connect generic`, or `wefto disconnect`). Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category.
+- `wefto init` creates the `.wefto/` workspace and `AGENTS.md` (preserving any existing `README.md` or `AGENTS.md`).
+- `wefto connect` automatically detects the IDEs and agents on your machine or in your repo (`claude`, `codex`, `zed`, `vscode`, `cursor`) and configures their native hooks or MCP server without touching unrelated settings.
 
-Core workflow commands include `connect [--dry-run] [claude|codex|zed|vscode|cursor|generic]`, `disconnect [claude|codex|zed|vscode|cursor|generic]`, `status`, `task <start|advance|block|unblock|finish>`, `checkpoint`, `resume`, `context export`, `verify [--check ID]... [--skip ID]... [--allow-run]`, `doctor`, `policy evaluate`, `review <record|list>`, `memory <add|consolidate>`, `skill <list|activate>`, `update [--apply]`, `eval aggregate`, `release <build|verify>`, `adapter <list|specs>`, optional `mcp serve` / `acp serve`, and optional `parallel <assign|list|reconcile|cancel>`. See the complete [CLI contract](docs/contracts/cli.md#operations).
+### 3. Just work normally
 
-Begin Wefto development at [AGENTS.md](AGENTS.md).
+You don't need to run Wefto commands manually during normal coding. Talk to your agent as usual — when you switch editors, models, or sessions, just say **"continue"** and the next agent reads your saved objective, next action, changed files, and durable project decisions automatically.
 
-Read the [product and engineering constitution](docs/product.md), [architecture](docs/architecture.md), [batch roadmap](docs/roadmap.md), [offline benchmarks](docs/benchmarks/README.md), or [release guide](docs/release.md) according to your task. The foundation and self-hosted checks are documented in [verification](docs/verification.md).
+## Supported tools
+
+| Tool / IDE | How `wefto connect` integrates |
+|---|---|
+| **Claude Code** | Automatic `SessionStart`, `PostToolUse`, and `Stop` hooks (`.claude/settings.local.json`) |
+| **Codex** | Automatic `SessionStart`, `PostToolUse`, and `Stop` hooks (`.codex/hooks.json`) |
+| **Zed** | Local MCP context server for all Zed models (`.zed/settings.json`) |
+| **VS Code / Copilot** | Local MCP server (`.vscode/mcp.json`) + `.github/copilot-instructions.md` pointer |
+| **Cursor** | Local MCP server (`.cursor/mcp.json`) + `.cursor/rules/wefto.mdc` pointer |
+| **Antigravity & others** | Works out of the box via `AGENTS.md` (or use `wefto connect generic` for custom shell hooks) |
+
+## Useful commands
+
+```sh
+wefto status                    # See active task, modified files, and verification freshness
+wefto resume                    # Print the bounded handoff packet for the next session
+wefto checkpoint --next "..."   # Save a manual checkpoint and next action
+wefto doctor                    # Verify workspace health and connected tools
+wefto disconnect                # Cleanly remove all Wefto connectors
+```
+
+For the full list of commands (tasks, verification, memory, skills, reviews, MCP/ACP servers, parallel worktrees, and releases), see the [CLI contract](docs/contracts/cli.md#operations).
+
+## Development & documentation
+
+- Start contributing at [AGENTS.md](AGENTS.md).
+- Read the [product constitution](docs/product.md), [architecture](docs/architecture.md), [batch roadmap](docs/roadmap.md), [verification guide](docs/verification.md), [offline benchmarks](docs/benchmarks/README.md), or [release guide](docs/release.md).
+
+## License
 
 Wefto is licensed under the Apache License 2.0 ([LICENSE](LICENSE), approved in [ADR-006](docs/decisions.md#adr-006)).

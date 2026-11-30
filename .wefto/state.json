@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 100,
+  "revision": 102,
   "active_task": "automatic-agent-handoffs",
   "tasks": [
     {
@@ -10690,7 +10690,7 @@
         "universal-connect",
         "auto-connect-default"
       ],
-      "next_action": "Review universal bare connect/disconnect and vscode/cursor connectors, or push and cut a release when ready.",
+      "next_action": "README updated for GitHub and pushed to origin/main.",
       "blockers": [],
       "references": [
         "docs/contracts/continuity.md",
@@ -10705,7 +10705,7 @@
           "id": "foundation",
           "command": "ruby tools/check-foundation.rb",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:04:18Z",
+          "tested_at": "2026-11-30T15:07:29Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -10721,7 +10721,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "92bdfe6a3a8495da7c4d2011b4442960f7d068d895678a1eeebaac54fcf27e00"
+              "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -11138,6 +11138,10 @@
             {
               "path": "internal/workspace/write_windows_test.go",
               "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            },
+            {
+              "path": "skills/system/run-workflow/SKILL.md",
+              "sha256": "82ed7c2e93d79fd95a01188c78539b6987f4c2a2dfc49c3b8991bebbe8925bf8"
             },
             {
               "path": "tools/check-foundation.rb",
@@ -11146,15 +11150,15 @@
           ],
           "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 226 local links.",
           "exit_code": 0,
-          "duration_ms": 3211,
-          "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
-          "index_sha256": "32c5d506025e260e70e7cd6964275c6a98021898610eb6c993639d846ede0370"
+          "duration_ms": 2935,
+          "input_set_sha256": "8a647a156e6c7d5e58524555a829045736f1ebe6763bcddc2e0f0242388b35ca",
+          "index_sha256": "528e4bf708fbf22641919b29e3fe26d66514e23e01d5059aa9e92e701ea1c175"
         },
         {
           "id": "go-vet",
           "command": "go vet ./...",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:04:21Z",
+          "tested_at": "2026-11-30T15:07:32Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -11170,7 +11174,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "92bdfe6a3a8495da7c4d2011b4442960f7d068d895678a1eeebaac54fcf27e00"
+              "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -11589,25 +11593,29 @@
               "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
             },
             {
+              "path": "skills/system/run-workflow/SKILL.md",
+              "sha256": "82ed7c2e93d79fd95a01188c78539b6987f4c2a2dfc49c3b8991bebbe8925bf8"
+            },
+            {
               "path": "tools/check-foundation.rb",
               "sha256": "e5d62b2750db5a08d5b14b3cb34d00c749de6a10ff45d94db85fe7a145c6d9b2"
             }
           ],
           "summary": "Check exited with status 0.",
           "exit_code": 0,
-          "duration_ms": 427,
-          "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
-          "index_sha256": "32c5d506025e260e70e7cd6964275c6a98021898610eb6c993639d846ede0370"
+          "duration_ms": 771,
+          "input_set_sha256": "8a647a156e6c7d5e58524555a829045736f1ebe6763bcddc2e0f0242388b35ca",
+          "index_sha256": "528e4bf708fbf22641919b29e3fe26d66514e23e01d5059aa9e92e701ea1c175"
         }
       ]
     }
   ],
   "checkpoint": {
     "task_id": "automatic-agent-handoffs",
-    "state_revision": 98,
-    "captured_at": "2026-11-30T15:04:18Z",
+    "state_revision": 101,
+    "captured_at": "2026-11-30T15:07:29Z",
     "git": {
-      "head": "790117b3681029e9db297552b6f6e9e4ca357e50",
+      "head": "f0020c61e48519d55a760df29957a80765acf00a",
       "branch": "main"
     },
     "inventory": [
@@ -11615,14 +11623,14 @@
         "path": "README.md",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "eecd036b87e71894e468b250779c32f6de1a9388",
-        "sha256": "92bdfe6a3a8495da7c4d2011b4442960f7d068d895678a1eeebaac54fcf27e00"
+        "index_oid": "d8da3cb1faa403e16d1dd4bf0cf7521d4ccc5559",
+        "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
       },
       {
         "path": "docs/contracts/cli.md",
         "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "7f15427a27658782c346026df49aec1cc07a2f5d",
+        "worktree_status": " ",
+        "index_oid": "1a5cd64d248c3cca10a6197f6c8323acf9be46a0",
         "sha256": "3673799232d164b243f77d1d18c7cea261780c3879f8b5b3288b994fc64f8bed"
       },
       {
@@ -11633,32 +11641,32 @@
         "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
       },
       {
-        "path": "internal/cli/cli.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "ea8ec95aa8e43319157af95af7f3d6291c0bfc91",
-        "sha256": "e6a94a6ee4951f997477b2d11c4cd1b67299583a1f5df45bee2f4c0c6e3d0745"
-      },
-      {
         "path": "internal/cli/connect.go",
         "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "daf1d738a88cccda8a118a86c608e639bf371ee1",
+        "worktree_status": " ",
+        "index_oid": "bb4b20e9a932500d363b7d131b127867e788b96f",
         "sha256": "9f0f05657ad6365e0a87e07f82d51d494d529320171adea6c31a4ff728781fb2"
       },
       {
         "path": "internal/cli/connect_test.go",
         "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "cfdbb4bdb30f0d9e506b79269cddd3fbd05348eb",
+        "worktree_status": " ",
+        "index_oid": "16e52f299d031f0412c80fe736e8abcb95baa3b7",
         "sha256": "55580f00c27207fecc21352e324b837b7937bf1d1f8827c4c07683b5ee773b85"
       },
       {
         "path": "internal/workspace/connectors.go",
         "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "67b9322faa386b511ca01d4e0037e170d372f236",
+        "worktree_status": " ",
+        "index_oid": "658366e7e4a19f178d1ce6698da48f60830ef7fb",
         "sha256": "631550cf1f1e81db90ce92a226317df927d85d5599f40fa5d33dc416ddc3a210"
+      },
+      {
+        "path": "skills/system/run-workflow/SKILL.md",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "82ed7c2e93d79fd95a01188c78539b6987f4c2a2dfc49c3b8991bebbe8925bf8"
       }
     ],
     "limitations": []
