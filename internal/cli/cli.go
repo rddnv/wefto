@@ -14,6 +14,7 @@ const helpText = `Wefto — Different agents. One continuous thread.
 Usage:
   wefto [--workspace DIR] [--json] [--help | --version]
   wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...
+  wefto [--workspace DIR] [--json] connect|disconnect claude|codex
   wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]
   wefto [--workspace DIR] [--json] status
   wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
@@ -42,6 +43,7 @@ Options:
 `
 
 type options struct {
+	agent, token   string
 	json           bool
 	command        string
 	workspace      string
@@ -84,7 +86,7 @@ func parse(args []string) (options, string) {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		switch arg {
-		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter", "mcp", "acp", "parallel":
+		case "--json", "--workspace", "--help", "--version", "init", "compat", "status", "task", "checkpoint", "resume", "context", "verify", "doctor", "policy", "review", "eval", "release", "skill", "memory", "update", "adapter", "mcp", "acp", "parallel", "connect", "disconnect", "hook":
 			if seen[arg] {
 				return opts, "An option was repeated."
 			}
@@ -105,6 +107,9 @@ func parse(args []string) (options, string) {
 			}
 			i++
 			opts.workspace = args[i]
+		case "connect", "disconnect", "hook":
+			opts.command = arg
+			return parseConnector(opts, args[i+1:])
 		case "init":
 			opts.command = "init"
 			return parseInit(opts, args[i+1:])
@@ -202,6 +207,9 @@ func RunWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer, vers
 		}
 		return exit
 	}
+	if message == "" && opts.command == "hook" && opts.helpText == "" {
+		return runHook(opts, stdin, stdout, stderr)
+	}
 	r := result{SchemaVersion: 1, Command: opts.command, OK: message == ""}
 	exit := 0
 	var output string
@@ -212,8 +220,14 @@ func RunWithInput(args []string, stdin io.Reader, stdout, stderr io.Writer, vers
 		r.Command = "help"
 		r.Data = map[string]any{"text": opts.helpText}
 		output = opts.helpText
+	} else if opts.command == "connect" || opts.command == "disconnect" {
+		r.Data, output, r.Error, exit = runConnection(opts)
+		r.OK = r.Error == nil
 	} else if opts.command == "init" {
 		r.Data, output, r.Error, exit = runInit(opts)
+		if r.Error == nil && !opts.dryRun && !opts.json {
+			promptConnect(opts, stdin, stderr)
+		}
 		r.OK = r.Error == nil
 	} else if opts.command == "compat sync" {
 		r.Data, output, r.Error, exit = runCompatSync(opts)

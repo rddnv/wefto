@@ -186,6 +186,9 @@ func TestExecutable(t *testing.T) {
 	t.Run("parallel development CLI contracts", func(t *testing.T) {
 		testParallelCLI(t, bin)
 	})
+	t.Run("connected agent handoff CLI contracts", func(t *testing.T) {
+		testConnectedHandoffExecutableCLI(t, bin)
+	})
 }
 
 type brokenWriter struct{}

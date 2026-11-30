@@ -22,6 +22,15 @@ type ResumeResult struct {
 // SaveCheckpoint captures a read-only workspace inventory for the active task
 // and persists it into revisioned state without creating a Git commit.
 func (w *Workspace) SaveCheckpoint(nextAction *string) (Checkpoint, int, error) {
+	return w.saveCheckpoint(nextAction, false, false)
+}
+
+func (w *Workspace) AutoCheckpoint(flush bool) error {
+	_, _, err := w.saveCheckpoint(nil, true, flush)
+	return err
+}
+
+func (w *Workspace) saveCheckpoint(nextAction *string, automatic, flush bool) (Checkpoint, int, error) {
 	var updatedNext string
 	if nextAction != nil {
 		updatedNext = strings.TrimSpace(*nextAction)
@@ -34,21 +43,38 @@ func (w *Workspace) SaveCheckpoint(nextAction *string) (Checkpoint, int, error) 
 		return Checkpoint{}, 0, err
 	}
 	active := findActiveTask(&state)
+	if automatic && (active == nil || active.Status != "in_progress") {
+		return Checkpoint{}, state.Revision, nil
+	}
 	if active == nil {
 		return Checkpoint{}, 0, fmt.Errorf("%w: an active task is required to save a checkpoint", ErrConflict)
+	}
+	now := time.Now
+	if w.now != nil {
+		now = w.now
+	}
+	previous := state.Checkpoint
+	sameTask := previous != nil && previous.TaskID == active.ID
+	if automatic && sameTask && !flush && previous.StateRevision == state.Revision {
+		last, err := time.Parse(time.RFC3339, previous.CapturedAt)
+		if err == nil {
+			elapsed := now().Sub(last)
+			if elapsed >= 0 && elapsed < 2*time.Second {
+				return *previous, state.Revision, nil
+			}
+		}
 	}
 	snap, err := w.captureInventory(taskReferencePaths(active))
 	if err != nil {
 		return Checkpoint{}, 0, err
 	}
+	if automatic && sameTask && sameSnapshot(inventorySnapshot{Git: previous.Git, Inventory: previous.Inventory}, snap) && slices.Equal(previous.Limitations, snap.Limitations) {
+		return *previous, state.Revision, nil
+	}
 	if nextAction != nil {
 		active.NextAction = updatedNext
 	}
 	state.Revision++
-	now := time.Now
-	if w.now != nil {
-		now = w.now
-	}
 	cp := Checkpoint{
 		TaskID:        active.ID,
 		StateRevision: state.Revision,
@@ -225,4 +251,42 @@ func formatGitSummary(g *Git) string {
 		branch = *g.Branch
 	}
 	return fmt.Sprintf("branch=%s head=%s", branch, head)
+}
+
+// SessionSummary contains task facts only. File contents and command output
+// belong to explicitly requested context exports.
+func (w *Workspace) SessionSummary() (string, int, error) {
+	records, err := w.ReadRecords()
+	state := records.State
+	if err != nil {
+		return "", 0, err
+	}
+	t := findActiveTask(&state)
+	if t == nil || t.Status == "complete" {
+		return "No open task.", records.Config.BudgetBytes, nil
+	}
+	comp, _, err := w.compareCheckpoint(state.Checkpoint, t)
+	if err != nil {
+		return "", 0, err
+	}
+	var b strings.Builder
+	next := t.NextAction
+	if next == "Work on "+t.ID+" against "+t.Acceptance {
+		next = "No concrete next action recorded."
+	}
+	fmt.Fprintf(&b, "Task %s (%s)\nObjective: %q\nNext: %q\nAcceptance reference: %q\n", t.ID, t.Status, RedactText(t.Objective), RedactText(next), t.Acceptance)
+	fmt.Fprintf(&b, "Check freshness: %s\n", w.EvidenceStatus(t))
+	for _, e := range t.Evidence {
+		fmt.Fprintf(&b, "Check %s: %s\n", e.ID, e.Outcome)
+	}
+	fmt.Fprintf(&b, "Completed: %q\nBlockers: %q\n", t.Completed, t.Blockers)
+	if cp := state.Checkpoint; cp != nil && cp.TaskID == t.ID {
+		for _, entry := range cp.Inventory {
+			if isDirtyEntry(entry) {
+				fmt.Fprintf(&b, "Saved change: %s\n", entry.Path)
+			}
+		}
+	}
+	fmt.Fprintf(&b, "Since last save: %s %s\n%s", comp.Status, strings.Join(comp.Paths, ", "), strings.Join(comp.Limitations, "\n"))
+	return b.String(), records.Config.BudgetBytes, nil
 }

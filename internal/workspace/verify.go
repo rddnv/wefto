@@ -266,6 +266,7 @@ func (w *Workspace) Doctor() (DoctorResult, error) {
 	}
 
 	if cfgValid {
+		res.Findings = append(res.Findings, w.connectorDiagnostics()...)
 		for _, check := range cfg.Checks {
 			resolved, resolveErr := w.resolveCheckExecutable(check.Argv[0])
 			if resolveErr != nil || resolved == "" {

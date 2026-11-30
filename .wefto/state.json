@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "revision": 89,
-  "active_task": "agent-startup-instructions",
+  "revision": 94,
+  "active_task": "automatic-agent-handoffs",
   "tasks": [
     {
       "id": "foundation",
@@ -360,7 +360,7 @@
         },
         {
           "id": "init-workspace-and-cli-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run TestInit -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run TestInit -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:22:14Z",
           "inputs": [
@@ -676,7 +676,7 @@
         },
         {
           "id": "linux-native-storage",
-          "command": "GOTOOLCHAIN=local GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o /tmp/wefto-linux.HrDEDW/root/repo/workspace.test ./internal/workspace; (cd /tmp/wefto-linux.HrDEDW/root && find . -print | cpio -o -H newc | gzip > /tmp/wefto-linux.HrDEDW/ramdisk.gz); /tmp/wefto-linux.HrDEDW/vm /tmp/wefto-linux.HrDEDW/Image /tmp/wefto-linux.HrDEDW/ramdisk.gz",
+          "command": "GOTOOLCHAIN=local GOPROXY=off GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go test -c -o /tmp/wefto-linux.HrDEDW/root/repo/workspace.test ./internal/workspace; (cd /tmp/wefto-linux.HrDEDW/root \u0026\u0026 find . -print | cpio -o -H newc | gzip \u003e /tmp/wefto-linux.HrDEDW/ramdisk.gz); /tmp/wefto-linux.HrDEDW/vm /tmp/wefto-linux.HrDEDW/Image /tmp/wefto-linux.HrDEDW/ramdisk.gz",
           "outcome": "passed",
           "tested_at": "2026-11-29T18:44:53Z",
           "inputs": [
@@ -1009,7 +1009,7 @@
         },
         {
           "id": "storage-ci-local-regression",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -v ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -v ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T18:50:11Z",
           "inputs": [
@@ -1391,7 +1391,7 @@
       "evidence": [
         {
           "id": "task-status-memory-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:32:22Z",
           "inputs": [
@@ -1505,7 +1505,7 @@
       "evidence": [
         {
           "id": "checkpoint-resume-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestCheckpoint|TestResume|TestInventory' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T19:59:08Z",
           "inputs": [
@@ -1622,7 +1622,7 @@
       "evidence": [
         {
           "id": "context-export-and-handoff-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestContext' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestContext' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:05:02Z",
           "inputs": [
@@ -1723,7 +1723,7 @@
       "evidence": [
         {
           "id": "verify-doctor-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:22:14Z",
           "inputs": [
@@ -1821,7 +1821,7 @@
       "evidence": [
         {
           "id": "mvp-offline-acceptance-macos",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test and cli.test -test.run TestOfflineMVPAcceptance",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -run TestOfflineMVPAcceptance -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test and cli.test -test.run TestOfflineMVPAcceptance",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:24:43Z",
           "inputs": [
@@ -1875,7 +1875,7 @@
       "evidence": [
         {
           "id": "policy-evaluation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestPolicy' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestPolicy",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestPolicy' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run TestPolicy",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:27:58Z",
           "inputs": [
@@ -1946,7 +1946,7 @@
       "evidence": [
         {
           "id": "skills-and-consolidation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run 'TestSkill|TestMemoryConsolidation'",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestSkill|TestMemoryConsolidation' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run 'TestSkill|TestMemoryConsolidation'",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:32:06Z",
           "inputs": [
@@ -2020,7 +2020,7 @@
       "evidence": [
         {
           "id": "update-and-migration-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" && go test -count=1 -run 'TestUpdate' -v ./internal/workspace && go test -count=1 -run TestExecutable -v ./internal/cli && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 workspace.test -test.run TestUpdate",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestUpdate' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 workspace.test -test.run TestUpdate",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:45:20Z",
           "inputs": [
@@ -2096,7 +2096,7 @@
       "evidence": [
         {
           "id": "optional-adapters-conformance",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters && go test -race -count=1 ./internal/adapters && go test -count=1 -run TestExecutable -v ./internal/cli && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 adapters.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/adapters \u0026\u0026 go test -race -count=1 ./internal/adapters \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 adapters.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:48:12Z",
           "inputs": [
@@ -2157,7 +2157,7 @@
       "evidence": [
         {
           "id": "eval-scoring-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval && go test -race -count=1 ./internal/eval && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 eval.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/eval \u0026\u0026 go test -race -count=1 ./internal/eval \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 eval.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:49:48Z",
           "inputs": [
@@ -2207,7 +2207,7 @@
       "evidence": [
         {
           "id": "parallel-isolation-tests",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel && go test -race -count=1 ./internal/parallel && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 parallel.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel \u0026\u0026 go test -race -count=1 ./internal/parallel \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 parallel.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:51:26Z",
           "inputs": [
@@ -2261,7 +2261,7 @@
       "evidence": [
         {
           "id": "release-matrix-and-macos-smoke",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release && go test -race -count=1 ./... && go vet ./... && go build ./... && ruby tools/check-foundation.rb && git diff --check; native darwin/arm64 release.test",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 release.test",
           "outcome": "passed",
           "tested_at": "2026-11-29T20:54:43Z",
           "inputs": [
@@ -2367,7 +2367,7 @@
       "evidence": [
         {
           "id": "batch-16-integrity-diffs-and-freshness",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:33:07Z",
           "inputs": [
@@ -2461,7 +2461,7 @@
       "evidence": [
         {
           "id": "batch-17-compat-pointers-and-update",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./internal/cli ./internal/workspace && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./internal/cli ./internal/workspace \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:39:20Z",
           "inputs": [
@@ -2498,7 +2498,7 @@
               "sha256": "adf9436b2ee6253249ade1516f8c7b4ff31edbbee7ea80b20fba102c87a6b5bb"
             }
           ],
-          "summary": "Implemented opt-in compatibility pointer generation (claude -> CLAUDE.md, copilot -> .github/copilot-instructions.md, cursor -> .cursor/rules/wefto.mdc) via wefto compat sync and wefto init --compat with manifest ownership tracking, symlink parent refusal, byte-for-byte preservation of pre-existing custom files, and update [--apply] template upgrade/conflict integration while preserving the strictly 6-file default init baseline.",
+          "summary": "Implemented opt-in compatibility pointer generation (claude -\u003e CLAUDE.md, copilot -\u003e .github/copilot-instructions.md, cursor -\u003e .cursor/rules/wefto.mdc) via wefto compat sync and wefto init --compat with manifest ownership tracking, symlink parent refusal, byte-for-byte preservation of pre-existing custom files, and update [--apply] template upgrade/conflict integration while preserving the strictly 6-file default init baseline.",
           "head": "49e5bfa805ca2eb75714039663b4a92412407981",
           "exit_code": 0,
           "limitations": [
@@ -2531,7 +2531,7 @@
       "evidence": [
         {
           "id": "batch-18-memory-refs-and-skill-index",
-          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... && go vet ./... && go build ./... && test -z \"$(gofmt -l .)\" && ruby tools/check-foundation.rb && git diff --check",
+          "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
           "outcome": "passed",
           "tested_at": "2026-11-29T21:44:09Z",
           "inputs": [
@@ -10665,7 +10665,6 @@
           "id": "agent-instructions-native-ci",
           "command": "go test -count=1 -v ./...",
           "outcome": "passed",
-          "head": "f6dfa64ca8cdb590b4b31a2d5ddec76ea4e49a5b",
           "tested_at": "2026-11-29T23:39:14Z",
           "inputs": [
             {
@@ -10673,26 +10672,1035 @@
               "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
             }
           ],
-          "summary": "All four native jobs passed. https://github.com/rddnv/wefto/actions/runs/46324251069. Published v0.1.2. Tested native Mac archive initialization and upgrading unchanged generated AGENTS.md from v0.1.1."
+          "summary": "All four native jobs passed. https://github.com/rddnv/wefto/actions/runs/46324251069. Published v0.1.2. Tested native Mac archive initialization and upgrading unchanged generated AGENTS.md from v0.1.1.",
+          "head": "f6dfa64ca8cdb590b4b31a2d5ddec76ea4e49a5b"
+        }
+      ]
+    },
+    {
+      "id": "automatic-agent-handoffs",
+      "batch": null,
+      "objective": "Connect Claude Code and Codex to shared workspace continuity and verify both live handoffs",
+      "acceptance": "docs/contracts/continuity.md",
+      "acceptance_sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67",
+      "status": "in_progress",
+      "completed": [
+        "connectors",
+        "handoff-verification"
+      ],
+      "next_action": "Run live Claude Code and Codex sessions when both CLIs are installed and authorized (or finish task and push main for native CI).",
+      "blockers": [],
+      "references": [
+        "docs/contracts/continuity.md"
+      ],
+      "evidence": [
+        {
+          "id": "foundation",
+          "command": "ruby tools/check-foundation.rb",
+          "outcome": "passed",
+          "tested_at": "2026-11-30T13:39:39Z",
+          "inputs": [
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "d83d81ed73a599690d98971d89d70097956f4b86b802ba5aec497db4bafaf0e3"
+            },
+            {
+              "path": "AGENTS.md",
+              "sha256": "988e4a35d0a00868135c67e9885f4d3f8f5f517b0923b9f135ba802995ab78ec"
+            },
+            {
+              "path": "LICENSE",
+              "sha256": "0cabac7757cb3a0ed72ccba6c9c0339c17b6adf4faf5e2bf9baf0c8db015b690"
+            },
+            {
+              "path": "README.md",
+              "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+            },
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "badc159e682d1b12e6ab3de58901993fc4540c9b7264adf05d5d8e2571ed3ede"
+            },
+            {
+              "path": "docs/architecture.md",
+              "sha256": "1465be6e3b79f1f4dae323b2e6d0bb58a5808c555b1af4392ffe5a4023ad95b4"
+            },
+            {
+              "path": "docs/audit-report.md",
+              "sha256": "0ccd70ba57d6ae4e21eeba86534f31ecc0dea28ae97442fda810c1d10185da7e"
+            },
+            {
+              "path": "docs/benchmarks/README.md",
+              "sha256": "c0942ed0d7ab7f7f2d65d114673f1d5b5b486e7f2f2594e77bd2201e0516796f"
+            },
+            {
+              "path": "docs/benchmarks/aggregate-report.json",
+              "sha256": "81e16844115e67b572d85e003973c6ae81a0bb9721924ed75778460c8723106d"
+            },
+            {
+              "path": "docs/benchmarks/paired-trials.json",
+              "sha256": "05e4be1ffa54875b43239322f75b9f4af98c50c6e5ac92c62bd010ac0101d5fe"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+            },
+            {
+              "path": "docs/contracts/continuity.md",
+              "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
+            },
+            {
+              "path": "docs/contracts/workspace.md",
+              "sha256": "6840acfb864d59d75f7aabd47ac462b42001619ff1835e6db639f5aea8b88ab9"
+            },
+            {
+              "path": "docs/decisions.md",
+              "sha256": "3dfa369a3c32571a3b2737a2a01c951a5bc7935aa7a8c410cf7e9e1cdd372af9"
+            },
+            {
+              "path": "docs/product.md",
+              "sha256": "8f40e8be7df6d4d7b537d6b599cb481f57720b9e8dd652019da4ffa1df509f03"
+            },
+            {
+              "path": "docs/release-notes-v0.1.0.md",
+              "sha256": "78107a248318417c5b62b2ecf75abf6740420ee32ff9e0405b33328b6036cfdd"
+            },
+            {
+              "path": "docs/release.md",
+              "sha256": "72e913938f771a101e24d3172946226f29190e063b1c1ae72f8516bdf13db6e6"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "43ddf9bea6ab6fece50841d66abadc32804b22f6cb2c9228ba9a10eb89ba7999"
+            },
+            {
+              "path": "docs/security.md",
+              "sha256": "9776ddf94dc2c0d713db2d16811b7118f2a73f0646f3f32816d6b7617f5d0ca9"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "e01233a4e68d9ce1861d1d05ae2fe9a3303fb57f78383f0e4ad13468ab6ee1b5"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "f6852fddfd60de4d5f5917bccd52a1555758a83ab012f5acfa97368aa2bc60b0"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/adapters/adapters.go",
+              "sha256": "af0de2d131bd5569ec8fd226ec375a70f557d1efb36083c889ef5c60971a546d"
+            },
+            {
+              "path": "internal/adapters/adapters_test.go",
+              "sha256": "e1f07d87669ddcb92eae08a4c69ad983b3fa20b3763467c2d90b80e1fc60ab9c"
+            },
+            {
+              "path": "internal/adapters/stdio.go",
+              "sha256": "1fce26197c5383fa9e76d5d704fb5069d2e0a88e096bfed35367c10074b181ac"
+            },
+            {
+              "path": "internal/adapters/stdio_test.go",
+              "sha256": "90d201311738be19d6acbcb6ce736e892756fcbed90868ebadd9f15e28d3d952"
+            },
+            {
+              "path": "internal/cli/adapters.go",
+              "sha256": "220498b18ee1d814916b85aa0076713a91716442e9c1f7db9d94c9aebce33daa"
+            },
+            {
+              "path": "internal/cli/batch20_test.go",
+              "sha256": "e26cf599255694d5f7a84de3cf5cdee0587ab13d3f31ebbc3e123428daee5b6c"
+            },
+            {
+              "path": "internal/cli/checkpoint.go",
+              "sha256": "2a6bb561e749be6a738ab753a377f6bb95311911925346f8b11bdbee738dbb62"
+            },
+            {
+              "path": "internal/cli/checkpoint_test.go",
+              "sha256": "c39033911a725bdb96ec6511556fff7f8736219f110784beaafd4a7c50195bde"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "cee8ed475f17fdd0bf03bc687223787d73e2c1866cdddac47b1c97e902ec8254"
+            },
+            {
+              "path": "internal/cli/compat.go",
+              "sha256": "c3f052299f7826b59e0cdaea6493b9d562472d2502598a4669e3b1647ce85737"
+            },
+            {
+              "path": "internal/cli/compat_test.go",
+              "sha256": "55162be51a2d66e61fc933bc16f1e837e54eb773e59d0a39938678a1608dacc8"
+            },
+            {
+              "path": "internal/cli/connect.go",
+              "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+            },
+            {
+              "path": "internal/cli/connect_test.go",
+              "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
+            },
+            {
+              "path": "internal/cli/context.go",
+              "sha256": "9451867492d433f61b6ff07bd7f51817fb257cf7ad6ef726e0aa672280d19065"
+            },
+            {
+              "path": "internal/cli/context_test.go",
+              "sha256": "27ebd9cd2d819384ba5ac3cc3f3231b61350e86794872cc8e122b84f5da6df8f"
+            },
+            {
+              "path": "internal/cli/eval.go",
+              "sha256": "2ae5944002996a95ddf7761d093c5c6662d417142fb64d74cd794852dd7ee5ee"
+            },
+            {
+              "path": "internal/cli/init.go",
+              "sha256": "6605404d2ab1640219c19b36ba2a86d99c3e837c919d81072014fff89627d426"
+            },
+            {
+              "path": "internal/cli/init_test.go",
+              "sha256": "3d042cfea84925248f14c9d8b4ac1977fedf18c0538dd2ed80c131e41eeb27db"
+            },
+            {
+              "path": "internal/cli/mvp_acceptance_test.go",
+              "sha256": "97f6ad21103a8ad40635bb5126ea90e29e44aaeb33335b8537c314671367bf82"
+            },
+            {
+              "path": "internal/cli/parallel.go",
+              "sha256": "69aa9c4641a980078fef819c5d6c1e69d84f2f39b0c94b25dbdb038f9040d9ba"
+            },
+            {
+              "path": "internal/cli/parallel_test.go",
+              "sha256": "ed986784b559c6ed04e6f77319fe9043da56418a561ed799bb676e6e40a0b300"
+            },
+            {
+              "path": "internal/cli/policy.go",
+              "sha256": "f898e6aff9a14861ad030454cb8f1bcebb21e5d365cc6b739bcc981f25ea0304"
+            },
+            {
+              "path": "internal/cli/policy_test.go",
+              "sha256": "ed79f1dc55d2d1e48699750db68fcf344da96aa10bf62b9a75cddd0a1c9930f6"
+            },
+            {
+              "path": "internal/cli/protocol.go",
+              "sha256": "6747df02893ac1e451c9de8d03f4dea053b34f13ecfaa95e9536cba448db750e"
+            },
+            {
+              "path": "internal/cli/protocol_test.go",
+              "sha256": "ce10331e3a81db9133e0d217ba66cf860c09f4ff9e5e54ddcbf839f1976e8b4c"
+            },
+            {
+              "path": "internal/cli/release.go",
+              "sha256": "fa39339f08fe24751b44b4ab39afbed682ae8ce54f0b148712c7977c1187ccfc"
+            },
+            {
+              "path": "internal/cli/review.go",
+              "sha256": "92c6a4e218ec1be391e9784db695d033192799b33b26dda292f97a57be4c5adc"
+            },
+            {
+              "path": "internal/cli/skills.go",
+              "sha256": "31c273cf66d926448ce7c2da329c5bd1468d231a2970b3e81d99c50a1a6dd011"
+            },
+            {
+              "path": "internal/cli/skills_test.go",
+              "sha256": "d4ec8e1421a3ea1705ee83470e7d2a2991c0c682a070096e0e917643d51c5fa3"
+            },
+            {
+              "path": "internal/cli/status.go",
+              "sha256": "da1b9282348e6ed8f7432954bafc5f81a8b915de5e182d381e4942a22fe2e32b"
+            },
+            {
+              "path": "internal/cli/task.go",
+              "sha256": "1512ff06425b765adb4111a628a8edaca75427ebdf10c4cf3fa3f6602e22abc6"
+            },
+            {
+              "path": "internal/cli/task_test.go",
+              "sha256": "a9af99b7ff80f04b540dbdf8642fff962ad4675cae8cea4ee2789902488cd0aa"
+            },
+            {
+              "path": "internal/cli/update.go",
+              "sha256": "875c96c8f5d64036bb42a41298bf3fa93890bed62cfea4179b6ead701b3c0f36"
+            },
+            {
+              "path": "internal/cli/update_test.go",
+              "sha256": "d466329f4d7fb5ab2bc231708b2404b78aaa120cef49d678904ad38a130c6c6e"
+            },
+            {
+              "path": "internal/cli/verify.go",
+              "sha256": "95e5a24169b8434595171f6261200e742c24f54f1aef85754a433dc07bff0413"
+            },
+            {
+              "path": "internal/cli/verify_test.go",
+              "sha256": "52660b504333cbcd785fb93fd948eb46416493fbce579fb3145c86bf4751c877"
+            },
+            {
+              "path": "internal/eval/eval.go",
+              "sha256": "c3d9ec4950ebd253201dc13b8b5abcd4dd94a8dbfd1983ce9c59f6afb12090b5"
+            },
+            {
+              "path": "internal/eval/eval_test.go",
+              "sha256": "3abfc0c252a09f4e919ccaabeee63dfdd352b9c04b45bc06a67cbc2c3d557c61"
+            },
+            {
+              "path": "internal/parallel/ownership.go",
+              "sha256": "0cf42d849e4da687e1758d60abf3d73015df828ff1713e861c353c7bc9e0b1f3"
+            },
+            {
+              "path": "internal/parallel/parallel.go",
+              "sha256": "adc4c491fe7c77549354906a21d31e8c78c2cb430f99aee79709e0bfde27e962"
+            },
+            {
+              "path": "internal/parallel/parallel_test.go",
+              "sha256": "67d134bb371fca3a86a44357683b1885d77492cc7eea4756aced7ca2eaf91ec9"
+            },
+            {
+              "path": "internal/parallel/worktree.go",
+              "sha256": "c0e953cfee94efe4b1db5b8cd98de42c834ef231f9bdd43e909a780b4b489416"
+            },
+            {
+              "path": "internal/parallel/worktree_test.go",
+              "sha256": "f320fc3adb78bf4275b86436ad8dfede9a9bcb6c4fcc9972b3c6ea836579601d"
+            },
+            {
+              "path": "internal/release/release.go",
+              "sha256": "65a9813121f680c9ebe6c594147eddcf9ece6ec3499f4027503fa6be5ce709c1"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "040791614c230c2e08bf96c9f6a14d395807544e89bce1359c4286373c30a9a8"
+            },
+            {
+              "path": "internal/workspace/checkpoint.go",
+              "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+            },
+            {
+              "path": "internal/workspace/checkpoint_test.go",
+              "sha256": "821e9450c4ce3540c8df8655bcb60effe68097ab5f4a1c1533930ad1eee21c62"
+            },
+            {
+              "path": "internal/workspace/compat.go",
+              "sha256": "dbf937918e7c0c1aa6e8d71557fd28e61dc58783e0ad41b6519769b362874535"
+            },
+            {
+              "path": "internal/workspace/compat_test.go",
+              "sha256": "5e7929b83e0a45cc9ea7289468d083da00f381618bf144dbe70428c5db0b57af"
+            },
+            {
+              "path": "internal/workspace/connectors.go",
+              "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
+            },
+            {
+              "path": "internal/workspace/consolidation.go",
+              "sha256": "8e6bbfadb29d4aabbb693964d7794f6a1e3d862f62c1cfc1e9dc8e63550f4dfb"
+            },
+            {
+              "path": "internal/workspace/context.go",
+              "sha256": "547a5150d10331fe95f74c9fe8d6d0d7ecfcd1e6700ea32df057bc961302c051"
+            },
+            {
+              "path": "internal/workspace/context_test.go",
+              "sha256": "1b9fe2c9f0f7c54c2daed037347f3f40fce54cf32fa01386667916b7c5a698f8"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "0e9eacb03ce615991ca9e94366b5c916b735af21ba0fcbbd6a9b1d5b54f16cc8"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "8183aedd57f8c8515e123bd276e3a25e7a08985c462e228e3d0de219ab80ebe5"
+            },
+            {
+              "path": "internal/workspace/init.go",
+              "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
+            },
+            {
+              "path": "internal/workspace/init_test.go",
+              "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+            },
+            {
+              "path": "internal/workspace/inventory.go",
+              "sha256": "94737ba459d47d3675dc4d145b64dc86747d6e22783e6c16fe13d99f9787e4da"
+            },
+            {
+              "path": "internal/workspace/memory.go",
+              "sha256": "49135a9afcc4175d0341a62617d72193c8ef0dd678e7b800da7053e8a4d4cfc0"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/policy.go",
+              "sha256": "fedb30ae70c19d54be65544e456108700338f42e1b4ca836ce547a6859fdadc4"
+            },
+            {
+              "path": "internal/workspace/policy_test.go",
+              "sha256": "362093c9ddcfd1ab37e78a9866a92e7c7c133398c26daeb65825482de5616951"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "3d0ada2bbbf1867f4f703eba9c9344718c0c7ddd3cb8d372ce27f15c6249d6ff"
+            },
+            {
+              "path": "internal/workspace/reviews.go",
+              "sha256": "f94828080a039dec1163de44ccc1dad349e323c3eba66868f922d5591bd4d9c4"
+            },
+            {
+              "path": "internal/workspace/reviews_test.go",
+              "sha256": "350582a21532937d0a3f14d8c6385eba8caf65c1c1f57467bdfc2ca5b8992320"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "3244608488696a1060b1966f737ea69ae90e75433e27f8e689db2af81c2b6434"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "78239b1c8cb8d04b476a5f2f51db3adaac142353a3a483168b48264b8c4d84c4"
+            },
+            {
+              "path": "internal/workspace/skills.go",
+              "sha256": "a602dfbdef62f3018e7e9fb4ae9e0fef7c05c38e0641db6544eae28c6493ecce"
+            },
+            {
+              "path": "internal/workspace/skills_test.go",
+              "sha256": "3c66542e4f07098732623de08f9ce139f66dec6258f5555693cdfe1c207c2e3c"
+            },
+            {
+              "path": "internal/workspace/stack.go",
+              "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+            },
+            {
+              "path": "internal/workspace/task.go",
+              "sha256": "b46eb2646d6ccf08befc04774b4930ee0bb7dd817323d4f155496d347a1f9b61"
+            },
+            {
+              "path": "internal/workspace/task_test.go",
+              "sha256": "630fc0489c58f0b1bf23019b060499df78bcff4f907c79f121cb8205dfea029a"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "54b9da5c6945ff52044eda9d76d2685f094600662a757062b85c54f4ca9bd149"
+            },
+            {
+              "path": "internal/workspace/update.go",
+              "sha256": "dc4f4785ca09bfafde73213cbf1f52f02936e7e4ef77077138232024a5a99d16"
+            },
+            {
+              "path": "internal/workspace/update_test.go",
+              "sha256": "58b77a4974a1b6ad306f642abb95a10c79c2710d5db092df54385c445d5ccb96"
+            },
+            {
+              "path": "internal/workspace/verify.go",
+              "sha256": "ae7e5a903e28a732d5b1b94f9ebabf8edbf581631fb5621a406a3e169c646d9b"
+            },
+            {
+              "path": "internal/workspace/verify_test.go",
+              "sha256": "1841a1eb08c9dc224990e5dcbe63cbd32249e5d091a61ffdef698b52693e19ff"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "58f008915661ecfd1c0fd0b25e502c33ebadcf00109feeba6e900904ebcd5438"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "1b41780eab0cebb955f43a803a67376cde79db0dac705ee1d01bb4a84143d5d5"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            },
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "e5d62b2750db5a08d5b14b3cb34d00c749de6a10ff45d94db85fe7a145c6d9b2"
+            }
+          ],
+          "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 226 local links.",
+          "exit_code": 0,
+          "duration_ms": 3469,
+          "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
+          "index_sha256": "672ac1428f51fbae48ae5ec012e657f1508ceb35052e4e51d89b557bb51c4f62"
+        },
+        {
+          "id": "go-vet",
+          "command": "go vet ./...",
+          "outcome": "passed",
+          "tested_at": "2026-11-30T13:39:43Z",
+          "inputs": [
+            {
+              "path": ".wefto/config.yaml",
+              "sha256": "d83d81ed73a599690d98971d89d70097956f4b86b802ba5aec497db4bafaf0e3"
+            },
+            {
+              "path": "AGENTS.md",
+              "sha256": "988e4a35d0a00868135c67e9885f4d3f8f5f517b0923b9f135ba802995ab78ec"
+            },
+            {
+              "path": "LICENSE",
+              "sha256": "0cabac7757cb3a0ed72ccba6c9c0339c17b6adf4faf5e2bf9baf0c8db015b690"
+            },
+            {
+              "path": "README.md",
+              "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+            },
+            {
+              "path": "cmd/wefto/main.go",
+              "sha256": "badc159e682d1b12e6ab3de58901993fc4540c9b7264adf05d5d8e2571ed3ede"
+            },
+            {
+              "path": "docs/architecture.md",
+              "sha256": "1465be6e3b79f1f4dae323b2e6d0bb58a5808c555b1af4392ffe5a4023ad95b4"
+            },
+            {
+              "path": "docs/audit-report.md",
+              "sha256": "0ccd70ba57d6ae4e21eeba86534f31ecc0dea28ae97442fda810c1d10185da7e"
+            },
+            {
+              "path": "docs/benchmarks/README.md",
+              "sha256": "c0942ed0d7ab7f7f2d65d114673f1d5b5b486e7f2f2594e77bd2201e0516796f"
+            },
+            {
+              "path": "docs/benchmarks/aggregate-report.json",
+              "sha256": "81e16844115e67b572d85e003973c6ae81a0bb9721924ed75778460c8723106d"
+            },
+            {
+              "path": "docs/benchmarks/paired-trials.json",
+              "sha256": "05e4be1ffa54875b43239322f75b9f4af98c50c6e5ac92c62bd010ac0101d5fe"
+            },
+            {
+              "path": "docs/contracts/cli.md",
+              "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+            },
+            {
+              "path": "docs/contracts/continuity.md",
+              "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
+            },
+            {
+              "path": "docs/contracts/workspace.md",
+              "sha256": "6840acfb864d59d75f7aabd47ac462b42001619ff1835e6db639f5aea8b88ab9"
+            },
+            {
+              "path": "docs/decisions.md",
+              "sha256": "3dfa369a3c32571a3b2737a2a01c951a5bc7935aa7a8c410cf7e9e1cdd372af9"
+            },
+            {
+              "path": "docs/product.md",
+              "sha256": "8f40e8be7df6d4d7b537d6b599cb481f57720b9e8dd652019da4ffa1df509f03"
+            },
+            {
+              "path": "docs/release-notes-v0.1.0.md",
+              "sha256": "78107a248318417c5b62b2ecf75abf6740420ee32ff9e0405b33328b6036cfdd"
+            },
+            {
+              "path": "docs/release.md",
+              "sha256": "72e913938f771a101e24d3172946226f29190e063b1c1ae72f8516bdf13db6e6"
+            },
+            {
+              "path": "docs/roadmap.md",
+              "sha256": "43ddf9bea6ab6fece50841d66abadc32804b22f6cb2c9228ba9a10eb89ba7999"
+            },
+            {
+              "path": "docs/security.md",
+              "sha256": "9776ddf94dc2c0d713db2d16811b7118f2a73f0646f3f32816d6b7617f5d0ca9"
+            },
+            {
+              "path": "docs/verification.md",
+              "sha256": "e01233a4e68d9ce1861d1d05ae2fe9a3303fb57f78383f0e4ad13468ab6ee1b5"
+            },
+            {
+              "path": "go.mod",
+              "sha256": "f6852fddfd60de4d5f5917bccd52a1555758a83ab012f5acfa97368aa2bc60b0"
+            },
+            {
+              "path": "go.sum",
+              "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+            },
+            {
+              "path": "internal/adapters/adapters.go",
+              "sha256": "af0de2d131bd5569ec8fd226ec375a70f557d1efb36083c889ef5c60971a546d"
+            },
+            {
+              "path": "internal/adapters/adapters_test.go",
+              "sha256": "e1f07d87669ddcb92eae08a4c69ad983b3fa20b3763467c2d90b80e1fc60ab9c"
+            },
+            {
+              "path": "internal/adapters/stdio.go",
+              "sha256": "1fce26197c5383fa9e76d5d704fb5069d2e0a88e096bfed35367c10074b181ac"
+            },
+            {
+              "path": "internal/adapters/stdio_test.go",
+              "sha256": "90d201311738be19d6acbcb6ce736e892756fcbed90868ebadd9f15e28d3d952"
+            },
+            {
+              "path": "internal/cli/adapters.go",
+              "sha256": "220498b18ee1d814916b85aa0076713a91716442e9c1f7db9d94c9aebce33daa"
+            },
+            {
+              "path": "internal/cli/batch20_test.go",
+              "sha256": "e26cf599255694d5f7a84de3cf5cdee0587ab13d3f31ebbc3e123428daee5b6c"
+            },
+            {
+              "path": "internal/cli/checkpoint.go",
+              "sha256": "2a6bb561e749be6a738ab753a377f6bb95311911925346f8b11bdbee738dbb62"
+            },
+            {
+              "path": "internal/cli/checkpoint_test.go",
+              "sha256": "c39033911a725bdb96ec6511556fff7f8736219f110784beaafd4a7c50195bde"
+            },
+            {
+              "path": "internal/cli/cli.go",
+              "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
+            },
+            {
+              "path": "internal/cli/cli_test.go",
+              "sha256": "cee8ed475f17fdd0bf03bc687223787d73e2c1866cdddac47b1c97e902ec8254"
+            },
+            {
+              "path": "internal/cli/compat.go",
+              "sha256": "c3f052299f7826b59e0cdaea6493b9d562472d2502598a4669e3b1647ce85737"
+            },
+            {
+              "path": "internal/cli/compat_test.go",
+              "sha256": "55162be51a2d66e61fc933bc16f1e837e54eb773e59d0a39938678a1608dacc8"
+            },
+            {
+              "path": "internal/cli/connect.go",
+              "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+            },
+            {
+              "path": "internal/cli/connect_test.go",
+              "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
+            },
+            {
+              "path": "internal/cli/context.go",
+              "sha256": "9451867492d433f61b6ff07bd7f51817fb257cf7ad6ef726e0aa672280d19065"
+            },
+            {
+              "path": "internal/cli/context_test.go",
+              "sha256": "27ebd9cd2d819384ba5ac3cc3f3231b61350e86794872cc8e122b84f5da6df8f"
+            },
+            {
+              "path": "internal/cli/eval.go",
+              "sha256": "2ae5944002996a95ddf7761d093c5c6662d417142fb64d74cd794852dd7ee5ee"
+            },
+            {
+              "path": "internal/cli/init.go",
+              "sha256": "6605404d2ab1640219c19b36ba2a86d99c3e837c919d81072014fff89627d426"
+            },
+            {
+              "path": "internal/cli/init_test.go",
+              "sha256": "3d042cfea84925248f14c9d8b4ac1977fedf18c0538dd2ed80c131e41eeb27db"
+            },
+            {
+              "path": "internal/cli/mvp_acceptance_test.go",
+              "sha256": "97f6ad21103a8ad40635bb5126ea90e29e44aaeb33335b8537c314671367bf82"
+            },
+            {
+              "path": "internal/cli/parallel.go",
+              "sha256": "69aa9c4641a980078fef819c5d6c1e69d84f2f39b0c94b25dbdb038f9040d9ba"
+            },
+            {
+              "path": "internal/cli/parallel_test.go",
+              "sha256": "ed986784b559c6ed04e6f77319fe9043da56418a561ed799bb676e6e40a0b300"
+            },
+            {
+              "path": "internal/cli/policy.go",
+              "sha256": "f898e6aff9a14861ad030454cb8f1bcebb21e5d365cc6b739bcc981f25ea0304"
+            },
+            {
+              "path": "internal/cli/policy_test.go",
+              "sha256": "ed79f1dc55d2d1e48699750db68fcf344da96aa10bf62b9a75cddd0a1c9930f6"
+            },
+            {
+              "path": "internal/cli/protocol.go",
+              "sha256": "6747df02893ac1e451c9de8d03f4dea053b34f13ecfaa95e9536cba448db750e"
+            },
+            {
+              "path": "internal/cli/protocol_test.go",
+              "sha256": "ce10331e3a81db9133e0d217ba66cf860c09f4ff9e5e54ddcbf839f1976e8b4c"
+            },
+            {
+              "path": "internal/cli/release.go",
+              "sha256": "fa39339f08fe24751b44b4ab39afbed682ae8ce54f0b148712c7977c1187ccfc"
+            },
+            {
+              "path": "internal/cli/review.go",
+              "sha256": "92c6a4e218ec1be391e9784db695d033192799b33b26dda292f97a57be4c5adc"
+            },
+            {
+              "path": "internal/cli/skills.go",
+              "sha256": "31c273cf66d926448ce7c2da329c5bd1468d231a2970b3e81d99c50a1a6dd011"
+            },
+            {
+              "path": "internal/cli/skills_test.go",
+              "sha256": "d4ec8e1421a3ea1705ee83470e7d2a2991c0c682a070096e0e917643d51c5fa3"
+            },
+            {
+              "path": "internal/cli/status.go",
+              "sha256": "da1b9282348e6ed8f7432954bafc5f81a8b915de5e182d381e4942a22fe2e32b"
+            },
+            {
+              "path": "internal/cli/task.go",
+              "sha256": "1512ff06425b765adb4111a628a8edaca75427ebdf10c4cf3fa3f6602e22abc6"
+            },
+            {
+              "path": "internal/cli/task_test.go",
+              "sha256": "a9af99b7ff80f04b540dbdf8642fff962ad4675cae8cea4ee2789902488cd0aa"
+            },
+            {
+              "path": "internal/cli/update.go",
+              "sha256": "875c96c8f5d64036bb42a41298bf3fa93890bed62cfea4179b6ead701b3c0f36"
+            },
+            {
+              "path": "internal/cli/update_test.go",
+              "sha256": "d466329f4d7fb5ab2bc231708b2404b78aaa120cef49d678904ad38a130c6c6e"
+            },
+            {
+              "path": "internal/cli/verify.go",
+              "sha256": "95e5a24169b8434595171f6261200e742c24f54f1aef85754a433dc07bff0413"
+            },
+            {
+              "path": "internal/cli/verify_test.go",
+              "sha256": "52660b504333cbcd785fb93fd948eb46416493fbce579fb3145c86bf4751c877"
+            },
+            {
+              "path": "internal/eval/eval.go",
+              "sha256": "c3d9ec4950ebd253201dc13b8b5abcd4dd94a8dbfd1983ce9c59f6afb12090b5"
+            },
+            {
+              "path": "internal/eval/eval_test.go",
+              "sha256": "3abfc0c252a09f4e919ccaabeee63dfdd352b9c04b45bc06a67cbc2c3d557c61"
+            },
+            {
+              "path": "internal/parallel/ownership.go",
+              "sha256": "0cf42d849e4da687e1758d60abf3d73015df828ff1713e861c353c7bc9e0b1f3"
+            },
+            {
+              "path": "internal/parallel/parallel.go",
+              "sha256": "adc4c491fe7c77549354906a21d31e8c78c2cb430f99aee79709e0bfde27e962"
+            },
+            {
+              "path": "internal/parallel/parallel_test.go",
+              "sha256": "67d134bb371fca3a86a44357683b1885d77492cc7eea4756aced7ca2eaf91ec9"
+            },
+            {
+              "path": "internal/parallel/worktree.go",
+              "sha256": "c0e953cfee94efe4b1db5b8cd98de42c834ef231f9bdd43e909a780b4b489416"
+            },
+            {
+              "path": "internal/parallel/worktree_test.go",
+              "sha256": "f320fc3adb78bf4275b86436ad8dfede9a9bcb6c4fcc9972b3c6ea836579601d"
+            },
+            {
+              "path": "internal/release/release.go",
+              "sha256": "65a9813121f680c9ebe6c594147eddcf9ece6ec3499f4027503fa6be5ce709c1"
+            },
+            {
+              "path": "internal/release/release_test.go",
+              "sha256": "040791614c230c2e08bf96c9f6a14d395807544e89bce1359c4286373c30a9a8"
+            },
+            {
+              "path": "internal/workspace/checkpoint.go",
+              "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+            },
+            {
+              "path": "internal/workspace/checkpoint_test.go",
+              "sha256": "821e9450c4ce3540c8df8655bcb60effe68097ab5f4a1c1533930ad1eee21c62"
+            },
+            {
+              "path": "internal/workspace/compat.go",
+              "sha256": "dbf937918e7c0c1aa6e8d71557fd28e61dc58783e0ad41b6519769b362874535"
+            },
+            {
+              "path": "internal/workspace/compat_test.go",
+              "sha256": "5e7929b83e0a45cc9ea7289468d083da00f381618bf144dbe70428c5db0b57af"
+            },
+            {
+              "path": "internal/workspace/connectors.go",
+              "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
+            },
+            {
+              "path": "internal/workspace/consolidation.go",
+              "sha256": "8e6bbfadb29d4aabbb693964d7794f6a1e3d862f62c1cfc1e9dc8e63550f4dfb"
+            },
+            {
+              "path": "internal/workspace/context.go",
+              "sha256": "547a5150d10331fe95f74c9fe8d6d0d7ecfcd1e6700ea32df057bc961302c051"
+            },
+            {
+              "path": "internal/workspace/context_test.go",
+              "sha256": "1b9fe2c9f0f7c54c2daed037347f3f40fce54cf32fa01386667916b7c5a698f8"
+            },
+            {
+              "path": "internal/workspace/fs.go",
+              "sha256": "0e9eacb03ce615991ca9e94366b5c916b735af21ba0fcbbd6a9b1d5b54f16cc8"
+            },
+            {
+              "path": "internal/workspace/fs_test.go",
+              "sha256": "2a050a3453b5b9c7d1e694c85010248cf5f03a965676760a6248ecc528491224"
+            },
+            {
+              "path": "internal/workspace/fs_unix.go",
+              "sha256": "89d46199e78f898fe89322d9b274a730980b2e23537fdf5fb81e336f52d34912"
+            },
+            {
+              "path": "internal/workspace/fs_windows.go",
+              "sha256": "8183aedd57f8c8515e123bd276e3a25e7a08985c462e228e3d0de219ab80ebe5"
+            },
+            {
+              "path": "internal/workspace/init.go",
+              "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
+            },
+            {
+              "path": "internal/workspace/init_test.go",
+              "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+            },
+            {
+              "path": "internal/workspace/inventory.go",
+              "sha256": "94737ba459d47d3675dc4d145b64dc86747d6e22783e6c16fe13d99f9787e4da"
+            },
+            {
+              "path": "internal/workspace/memory.go",
+              "sha256": "49135a9afcc4175d0341a62617d72193c8ef0dd678e7b800da7053e8a4d4cfc0"
+            },
+            {
+              "path": "internal/workspace/path.go",
+              "sha256": "9de1f5f2f5888ad0c8bd188d7d819fe25f077630917498677930ed1dd7fb3a8b"
+            },
+            {
+              "path": "internal/workspace/policy.go",
+              "sha256": "fedb30ae70c19d54be65544e456108700338f42e1b4ca836ce547a6859fdadc4"
+            },
+            {
+              "path": "internal/workspace/policy_test.go",
+              "sha256": "362093c9ddcfd1ab37e78a9866a92e7c7c133398c26daeb65825482de5616951"
+            },
+            {
+              "path": "internal/workspace/recovery.go",
+              "sha256": "3d0ada2bbbf1867f4f703eba9c9344718c0c7ddd3cb8d372ce27f15c6249d6ff"
+            },
+            {
+              "path": "internal/workspace/reviews.go",
+              "sha256": "f94828080a039dec1163de44ccc1dad349e323c3eba66868f922d5591bd4d9c4"
+            },
+            {
+              "path": "internal/workspace/reviews_test.go",
+              "sha256": "350582a21532937d0a3f14d8c6385eba8caf65c1c1f57467bdfc2ca5b8992320"
+            },
+            {
+              "path": "internal/workspace/schema.go",
+              "sha256": "3244608488696a1060b1966f737ea69ae90e75433e27f8e689db2af81c2b6434"
+            },
+            {
+              "path": "internal/workspace/schema_test.go",
+              "sha256": "78239b1c8cb8d04b476a5f2f51db3adaac142353a3a483168b48264b8c4d84c4"
+            },
+            {
+              "path": "internal/workspace/skills.go",
+              "sha256": "a602dfbdef62f3018e7e9fb4ae9e0fef7c05c38e0641db6544eae28c6493ecce"
+            },
+            {
+              "path": "internal/workspace/skills_test.go",
+              "sha256": "3c66542e4f07098732623de08f9ce139f66dec6258f5555693cdfe1c207c2e3c"
+            },
+            {
+              "path": "internal/workspace/stack.go",
+              "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+            },
+            {
+              "path": "internal/workspace/task.go",
+              "sha256": "b46eb2646d6ccf08befc04774b4930ee0bb7dd817323d4f155496d347a1f9b61"
+            },
+            {
+              "path": "internal/workspace/task_test.go",
+              "sha256": "630fc0489c58f0b1bf23019b060499df78bcff4f907c79f121cb8205dfea029a"
+            },
+            {
+              "path": "internal/workspace/transaction.go",
+              "sha256": "54b9da5c6945ff52044eda9d76d2685f094600662a757062b85c54f4ca9bd149"
+            },
+            {
+              "path": "internal/workspace/update.go",
+              "sha256": "dc4f4785ca09bfafde73213cbf1f52f02936e7e4ef77077138232024a5a99d16"
+            },
+            {
+              "path": "internal/workspace/update_test.go",
+              "sha256": "58b77a4974a1b6ad306f642abb95a10c79c2710d5db092df54385c445d5ccb96"
+            },
+            {
+              "path": "internal/workspace/verify.go",
+              "sha256": "ae7e5a903e28a732d5b1b94f9ebabf8edbf581631fb5621a406a3e169c646d9b"
+            },
+            {
+              "path": "internal/workspace/verify_test.go",
+              "sha256": "1841a1eb08c9dc224990e5dcbe63cbd32249e5d091a61ffdef698b52693e19ff"
+            },
+            {
+              "path": "internal/workspace/volume_darwin.go",
+              "sha256": "8f544a76832e550db55e6bcc1191e28aec4a7e547a29db5bf3228672c7cfc778"
+            },
+            {
+              "path": "internal/workspace/volume_linux.go",
+              "sha256": "9685fd4bd6d0cfc399c9a80acbb3b6a44337a0028c20ef18d616df6c3c2ff41b"
+            },
+            {
+              "path": "internal/workspace/write.go",
+              "sha256": "58f008915661ecfd1c0fd0b25e502c33ebadcf00109feeba6e900904ebcd5438"
+            },
+            {
+              "path": "internal/workspace/write_darwin_test.go",
+              "sha256": "515da4ccfa5ef1b66b91a193a9816254eed9dcd81f4cca863502ba321df70f6f"
+            },
+            {
+              "path": "internal/workspace/write_test.go",
+              "sha256": "1b41780eab0cebb955f43a803a67376cde79db0dac705ee1d01bb4a84143d5d5"
+            },
+            {
+              "path": "internal/workspace/write_windows_test.go",
+              "sha256": "b9a825f54f8138405875ff623c37f2c6561150ad0df916dc08793ce98ef28925"
+            },
+            {
+              "path": "tools/check-foundation.rb",
+              "sha256": "e5d62b2750db5a08d5b14b3cb34d00c749de6a10ff45d94db85fe7a145c6d9b2"
+            }
+          ],
+          "summary": "Check exited with status 0.",
+          "exit_code": 0,
+          "duration_ms": 494,
+          "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
+          "index_sha256": "672ac1428f51fbae48ae5ec012e657f1508ceb35052e4e51d89b557bb51c4f62"
         }
       ]
     }
   ],
   "checkpoint": {
-    "task_id": "post-audit-fixes",
-    "state_revision": 83,
-    "captured_at": "2026-11-29T22:59:42Z",
+    "task_id": "automatic-agent-handoffs",
+    "state_revision": 92,
+    "captured_at": "2026-11-30T13:39:39Z",
     "git": {
-      "head": "c3d1f424f8453308084623ad6922e8d408cf8a5d",
+      "head": "42f794d821eb9de0d7a70b811fca71018a9ff4f9",
       "branch": "main"
     },
     "inventory": [
       {
+        "path": "README.md",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "9de7bf086644ea1d5d7045c607d37b9568235948",
+        "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+      },
+      {
         "path": "docs/contracts/cli.md",
         "index_status": " ",
-        "worktree_status": " ",
+        "worktree_status": "M",
         "index_oid": "74cfbd92e4f2eff978b6d7fb1e6c45e50e92087a",
-        "sha256": "826f6e2bfe32d2e8c3517895e98d449e18755e1a15fff4b50f1daad23644f9d8"
+        "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+      },
+      {
+        "path": "docs/contracts/continuity.md",
+        "index_status": " ",
+        "worktree_status": " ",
+        "index_oid": "d1a2bb370fe8116fac98553ca40fcd3bd91e6003",
+        "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
+      },
+      {
+        "path": "internal/cli/cli.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "5c97635d72662c939f8a6ecf5fef6926303044cb",
+        "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
+      },
+      {
+        "path": "internal/cli/cli_test.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "7fc8d95e09d3540b96b779d41e32c1b7a3960320",
+        "sha256": "cee8ed475f17fdd0bf03bc687223787d73e2c1866cdddac47b1c97e902ec8254"
+      },
+      {
+        "path": "internal/cli/connect.go",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+      },
+      {
+        "path": "internal/cli/connect_test.go",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
+      },
+      {
+        "path": "internal/cli/task.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "71329cf8dc3c4a4a804c9c7b6b5affa44b4b5e1b",
+        "sha256": "1512ff06425b765adb4111a628a8edaca75427ebdf10c4cf3fa3f6602e22abc6"
+      },
+      {
+        "path": "internal/workspace/checkpoint.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "1de1405a8480fe99090ccb6e2af148d16d087f40",
+        "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+      },
+      {
+        "path": "internal/workspace/connectors.go",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
+      },
+      {
+        "path": "internal/workspace/inventory.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "cbcf17183980da40fa009d8b446d501606dd4629",
+        "sha256": "94737ba459d47d3675dc4d145b64dc86747d6e22783e6c16fe13d99f9787e4da"
+      },
+      {
+        "path": "internal/workspace/schema.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "a83032bb1aa96256386189e9360482aa75f55cc9",
+        "sha256": "3244608488696a1060b1966f737ea69ae90e75433e27f8e689db2af81c2b6434"
+      },
+      {
+        "path": "internal/workspace/task.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "c79127a87507f1fe45f82f5ab6c9431a5c1bd4f8",
+        "sha256": "b46eb2646d6ccf08befc04774b4930ee0bb7dd817323d4f155496d347a1f9b61"
+      },
+      {
+        "path": "internal/workspace/verify.go",
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "1e91ddd0c0d94c16f7b33f5090692de7724f09e0",
+        "sha256": "ae7e5a903e28a732d5b1b94f9ebabf8edbf581631fb5621a406a3e169c646d9b"
       }
     ],
     "limitations": []

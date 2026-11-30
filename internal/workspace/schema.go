@@ -426,6 +426,11 @@ func assign(value any, target reflect.Value, strict bool, field string) error {
 				}
 			}
 		}
+	case reflect.Bool:
+		if b, ok := value.(bool); ok {
+			target.SetBool(b)
+			return nil
+		}
 	case reflect.String:
 		if s, ok := value.(string); ok {
 			target.SetString(s)

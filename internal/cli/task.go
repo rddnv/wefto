@@ -9,7 +9,7 @@ import (
 )
 
 const taskHelpText = `Usage:
-  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF [--batch ID] [--ref REF]...
+  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT (--acceptance REF | --criteria TEXT) [--batch ID] [--ref REF]...
   wefto [--workspace DIR] [--json] task advance --step ID --next TEXT [--batch ID] [--ref REF]...
   wefto [--workspace DIR] [--json] task finish
   wefto [--workspace DIR] [--json] task block --reason TEXT
@@ -19,7 +19,7 @@ Manage the active task lifecycle in revisioned workspace state.
 `
 
 const (
-	taskStartHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT --acceptance REF [--batch ID] [--ref REF]...\n\nCreate and activate one task with a validated local acceptance reference.\n"
+	taskStartHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task start --id ID --objective TEXT (--acceptance REF | --criteria TEXT) [--batch ID] [--ref REF]...\n\nCreate and activate one task with a validated local acceptance reference.\n"
 	taskAdvanceHelp = "Usage:\n  wefto [--workspace DIR] [--json] task advance --step ID --next TEXT [--batch ID] [--ref REF]...\n\nRecord a completed step and update the next action.\n"
 	taskFinishHelp  = "Usage:\n  wefto [--workspace DIR] [--json] task finish\n\nComplete the active task after verifying acceptance, blockers, and attributable evidence.\n"
 	taskBlockHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task block --reason TEXT\n\nBlock the active in-progress task with a stated reason.\n"
@@ -27,6 +27,7 @@ const (
 )
 
 type taskOptions struct {
+	criteria   string
 	subcommand string
 	id         string
 	objective  string
@@ -59,9 +60,13 @@ func parseTask(opts options, args []string) (options, string) {
 			opts.helpText = taskStartHelp
 			return opts, ""
 		}
-		vals, multi, msg := parseFlagsWithExtras(rest, []string{"--id", "--objective", "--acceptance"}, []string{"--batch"}, []string{"--ref"})
+		vals, multi, msg := parseFlagsWithExtras(rest, []string{"--id", "--objective"}, []string{"--batch", "--acceptance", "--criteria"}, []string{"--ref"})
 		if msg != "" {
 			return opts, msg
+		}
+		opts.task.criteria = vals["--criteria"]
+		if (opts.task.criteria == "") == (vals["--acceptance"] == "") {
+			return opts, "Supply either --acceptance REF or --criteria TEXT."
 		}
 		opts.task.id = vals["--id"]
 		opts.task.objective = vals["--objective"]
@@ -193,6 +198,7 @@ func runTask(opts options) (map[string]any, string, *failure, int) {
 	switch opts.task.subcommand {
 	case "start":
 		task, revision, err = w.StartTaskWithOptions(opts.task.id, opts.task.objective, opts.task.acceptance, workspace.TaskOptions{
+			Criteria:   opts.task.criteria,
 			Batch:      opts.task.batch,
 			References: opts.task.refs,
 		})

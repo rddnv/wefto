@@ -14,7 +14,7 @@ wefto --workspace /path/to/project init
 
 Initialization preserves existing project instructions and README files, creates the six-file baseline (add `--compat claude|copilot|cursor` or run `wefto compat sync` for opt-in tool pointers), and reports likely stack components. Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category.
 
-Core workflow commands include `status`, `task <start|advance|block|unblock|finish>`, `checkpoint`, `resume`, `context export`, `verify [--check ID]... [--skip ID]... [--allow-run]`, `doctor`, `policy evaluate`, `review <record|list>`, `memory <add|consolidate>`, `skill <list|activate>`, `update [--apply]`, `eval aggregate`, `release <build|verify>`, `adapter <list|specs>`, optional `mcp serve` / `acp serve`, and optional `parallel <assign|list|reconcile|cancel>`. See the complete [CLI contract](docs/contracts/cli.md#operations).
+Core workflow commands include `connect|disconnect claude|codex`, `status`, `task <start|advance|block|unblock|finish>`, `checkpoint`, `resume`, `context export`, `verify [--check ID]... [--skip ID]... [--allow-run]`, `doctor`, `policy evaluate`, `review <record|list>`, `memory <add|consolidate>`, `skill <list|activate>`, `update [--apply]`, `eval aggregate`, `release <build|verify>`, `adapter <list|specs>`, optional `mcp serve` / `acp serve`, and optional `parallel <assign|list|reconcile|cancel>`. See the complete [CLI contract](docs/contracts/cli.md#operations).
 
 Begin Wefto development at [AGENTS.md](AGENTS.md).
 

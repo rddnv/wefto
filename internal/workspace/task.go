@@ -228,6 +228,7 @@ func (w *Workspace) EvidenceStatus(task *Task) string {
 }
 
 type TaskOptions struct {
+	Criteria   string
 	Batch      *string
 	References []string
 }
@@ -241,6 +242,12 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 // and additional validated local references.
 func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts TaskOptions) (Task, int, error) {
 	objective = strings.TrimSpace(objective)
+	if opts.Criteria != "" {
+		if acceptance != "" {
+			return Task{}, 0, ErrArgument
+		}
+		acceptance = ".wefto/tasks/" + id + ".md"
+	}
 	if !idPattern.MatchString(id) || objective == "" || strings.TrimSpace(acceptance) == "" {
 		return Task{}, 0, fmt.Errorf("%w: invalid task id, objective, or acceptance reference", ErrArgument)
 	}
@@ -251,10 +258,6 @@ func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts 
 			return Task{}, 0, fmt.Errorf("%w: invalid batch ID", ErrArgument)
 		}
 		batchPtr = &b
-	}
-	acceptanceDigest, err := w.validateAndHashReference(acceptance)
-	if err != nil {
-		return Task{}, 0, err
 	}
 	refs := []string{acceptance}
 	for _, rawRef := range opts.References {
@@ -277,6 +280,15 @@ func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts 
 	}
 	if active := findActiveTask(&state); active != nil && active.Status != "complete" {
 		return Task{}, 0, fmt.Errorf("%w: an open task is already active", ErrConflict)
+	}
+	if opts.Criteria != "" {
+		if _, err := w.ensureCriteria(id, opts.Criteria); err != nil {
+			return Task{}, 0, err
+		}
+	}
+	acceptanceDigest, err := w.validateAndHashReference(acceptance)
+	if err != nil {
+		return Task{}, 0, err
 	}
 	task := Task{
 		ID:               id,

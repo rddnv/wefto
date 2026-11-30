@@ -344,7 +344,7 @@ func (w *Workspace) hashInventoryPath(rel string) (*string, string) {
 }
 
 func isInventoryPath(rel string) bool {
-	if rel == "" || rel == StatePath || validatePath(rel) != nil || reservedPath(rel) {
+	if rel == "" || rel == StatePath || strings.HasPrefix(strings.ToLower(rel), ".wefto/connectors/") || validatePath(rel) != nil || reservedPath(rel) {
 		return false
 	}
 	return true
