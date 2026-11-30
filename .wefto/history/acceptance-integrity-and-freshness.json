@@ -1,0 +1,95 @@
+{
+  "id": "acceptance-integrity-and-freshness",
+  "batch": "16",
+  "objective": "Protect task acceptance criteria from silent weakening and close verification staleness gaps for new files, Git index edits, and skipped checks.",
+  "acceptance": "docs/roadmap.md#batch-16",
+  "status": "complete",
+  "completed": [
+    "16.a",
+    "16.b",
+    "16.c"
+  ],
+  "next_action": "When assigned Batch 17, read docs/roadmap.md#batch-17, docs/contracts/workspace.md and docs/contracts/cli.md. Start 17.a by defining opt-in compatibility target templates and safe ownership planning without changing the 6-file default init baseline.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-16",
+    "docs/roadmap.md#batch-17",
+    "docs/contracts/workspace.md",
+    "docs/contracts/cli.md",
+    "docs/security.md",
+    "docs/verification.md",
+    "docs/audit-report.md"
+  ],
+  "evidence": [
+    {
+      "id": "batch-16-integrity-diffs-and-freshness",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T21:33:07Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/schema.go",
+          "sha256": "b6d2a223b8e6578199cdd1e4311c773c80a4134b5948019dc56de6b73d99dc7c"
+        },
+        {
+          "path": "internal/workspace/task.go",
+          "sha256": "fc59b71afc75ab24980e4229ed7f661e62190a58ff91f304d6b2e5ce81809999"
+        },
+        {
+          "path": "internal/workspace/policy.go",
+          "sha256": "669501b3c34b822278b97be88546dfcb2b47dc05b61b60fa8e4a5c8b1077f8ad"
+        },
+        {
+          "path": "internal/workspace/verify.go",
+          "sha256": "6640cc840229e5c7faa0d4f42175b3b3ab48132ad83b5a22042da5a1b8400e96"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "6318bd53c964e6983967e76e80644e645668f50c3185b8374d280b705ba53adf"
+        },
+        {
+          "path": "internal/cli/task.go",
+          "sha256": "33797df85ec7e91a8b045087a680c6a395f5a53d9a764d5b691cb353dd16a0fa"
+        },
+        {
+          "path": "internal/cli/policy.go",
+          "sha256": "e36c888099b2e6149fc6961d7fb23bc11e937f628b954dd78c97d81c351e9166"
+        },
+        {
+          "path": "internal/cli/verify.go",
+          "sha256": "5771cb15a50ad7c68fc72ccf3077f8c378bc74d3a46eee1227309b34c061bd38"
+        },
+        {
+          "path": "internal/workspace/task_test.go",
+          "sha256": "630fc0489c58f0b1bf23019b060499df78bcff4f907c79f121cb8205dfea029a"
+        },
+        {
+          "path": "internal/workspace/policy_test.go",
+          "sha256": "362093c9ddcfd1ab37e78a9866a92e7c7c133398c26daeb65825482de5616951"
+        },
+        {
+          "path": "internal/workspace/verify_test.go",
+          "sha256": "1841a1eb08c9dc224990e5dcbe63cbd32249e5d091a61ffdef698b52693e19ff"
+        },
+        {
+          "path": "internal/cli/task_test.go",
+          "sha256": "922629d684ec4abe03775188e676bba98ec7065f4ce6eca6121098a99f4beabd"
+        },
+        {
+          "path": "internal/cli/policy_test.go",
+          "sha256": "01a0c601deb560c49551010c210161d46aa9a19b510c22a8e9f9286124e007e2"
+        },
+        {
+          "path": "internal/cli/verify_test.go",
+          "sha256": "c219221c3a637785155755ee65c524f67068fa6183d0db1ec4e406d6d24c3dea"
+        }
+      ],
+      "summary": "Pinned additive optional acceptance_sha256 on task start and enforced ErrAcceptanceModified (exit 4) on task finish; added redacted unified diffs (git_head, new_file, acceptance_pin) to policy evaluate and optional executable-policy gating on task finish; added input_set_sha256 and index_sha256 freshness detection for new eligible files and Git index-only changes plus explicit verify --skip ID recording (exit 5). All 6 Go packages passed -race, go vet, go build, gofmt, and check-foundation.rb (24 batches, 215 local links).",
+      "head": "04c0761f4c9a8912c786ff6f6685a4089afa762f",
+      "exit_code": 0,
+      "limitations": [
+        "Non-Git workspaces lack a prior blob for line-by-line unified diffs and report an acceptance_pin or unavailable diff note instead."
+      ]
+    }
+  ]
+}

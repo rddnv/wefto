@@ -1,0 +1,159 @@
+{
+  "id": "cli-foundation",
+  "batch": "01",
+  "objective": "Build the offline CLI entry point with stable help, version, validation and JSON output.",
+  "acceptance": "docs/roadmap.md#batch-01",
+  "status": "complete",
+  "completed": [
+    "01.a",
+    "01.b",
+    "01.c"
+  ],
+  "next_action": "When assigned Batch 02, load its workspace storage, security and verification context. Begin 02.a with version-one fixture validation. Use a high-capability systems model with high reasoning effort.",
+  "blockers": [],
+  "references": [
+    "docs/contracts/cli.md",
+    "docs/architecture.md",
+    "docs/verification.md",
+    "docs/decisions.md#open-implementation-assumptions",
+    "docs/roadmap.md#batch-02"
+  ],
+  "evidence": [
+    {
+      "id": "cli-tests",
+      "command": "PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH go test ./...",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T17:40:21Z",
+      "inputs": [
+        {
+          "path": "go.mod",
+          "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+        },
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "de3d7689b7ce05a5c3e6fa0cf3063b3c7365e5660639e60d3f4643082fa31e85"
+        }
+      ],
+      "summary": "T13 passed through the compiled executable in a temporary directory with spaces and Unicode and invalid configuration. Covered bare/help/version, JSON envelopes, usage failures, stream wiring, argument redaction and preserved files. Output-failure and injected-version unit tests passed. Runtime host darwin/amd64 using Go 1.24.3.",
+      "head": "da186bbc13ae939464a6688c37feb9bdc626f4a1"
+    },
+    {
+      "id": "cli-static",
+      "command": "gofmt -l cmd internal; PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH go vet ./...; PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH go build ./...",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T17:40:21Z",
+      "inputs": [
+        {
+          "path": "go.mod",
+          "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+        },
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "de3d7689b7ce05a5c3e6fa0cf3063b3c7365e5660639e60d3f4643082fa31e85"
+        }
+      ],
+      "summary": "Formatting produced no differences. Vet and build passed. Also built /tmp/wefto-batch01 and ran --json --version successfully.",
+      "head": "da186bbc13ae939464a6688c37feb9bdc626f4a1"
+    },
+    {
+      "id": "cli-cross-build",
+      "command": "For each target: PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build -o TEMP_OUTPUT ./cmd/wefto",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T17:40:21Z",
+      "inputs": [
+        {
+          "path": "go.mod",
+          "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+        },
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "de3d7689b7ce05a5c3e6fa0cf3063b3c7365e5660639e60d3f4643082fa31e85"
+        }
+      ],
+      "summary": "Compilation passed for darwin/amd64, darwin/arm64, linux/amd64 and windows/amd64. Temporary artifacts removed. Linux, Windows and arm64 execution were not tested.",
+      "head": "da186bbc13ae939464a6688c37feb9bdc626f4a1"
+    },
+    {
+      "id": "foundation-regression",
+      "command": "ruby tools/check-foundation.rb; git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T17:40:21Z",
+      "inputs": [
+        {
+          "path": "go.mod",
+          "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+        },
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "de3d7689b7ce05a5c3e6fa0cf3063b3c7365e5660639e60d3f4643082fa31e85"
+        }
+      ],
+      "summary": "Validated structured bootstrap, 16 batch specifications, 20 principles and 86 local links. Whitespace checks passed. Checkpoint before closure is identified by head in this evidence.",
+      "head": "da186bbc13ae939464a6688c37feb9bdc626f4a1"
+    }
+  ]
+}

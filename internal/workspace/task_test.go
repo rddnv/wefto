@@ -283,3 +283,84 @@ func TestLegacyStateWithoutAcceptanceDigestRemainsCompatible(t *testing.T) {
 		t.Fatalf("legacy finish failed: %+v rev=%d err=%v", done, rev, err)
 	}
 }
+
+func TestTaskArchiveAndHistoryDuplicateGuard(t *testing.T) {
+	dir := t.TempDir()
+	w := openFixture(t, dir)
+	if _, err := w.Init(false); err != nil {
+		t.Fatal(err)
+	}
+	put(t, dir, "spec.md", []byte("# Spec\n"))
+	if _, _, err := w.StartTask("t1", "First task", "spec.md"); err != nil {
+		t.Fatal(err)
+	}
+	// Attach passing evidence and finish t1.
+	st, stamp, err := w.ReadState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	specStamp, err := w.Inspect("spec.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Tasks[0].Evidence = []Evidence{{
+		ID:       "ev1",
+		Command:  "check",
+		Outcome:  "passed",
+		TestedAt: "2026-11-30T12:00:00Z",
+		Inputs:   []Input{{Path: "spec.md", SHA256: specStamp.SHA256()}},
+		Summary:  "ok",
+	}}
+	st.Revision++
+	if err := w.WriteState(stamp, st.Revision-1, st); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.FinishTask(); err != nil {
+		t.Fatal(err)
+	}
+
+	// Starting t2 auto-archives completed t1 into .wefto/history/t1.json.
+	if _, _, err := w.StartTask("t2", "Second task", "spec.md"); err != nil {
+		t.Fatal(err)
+	}
+	stAfter, _, err := w.ReadState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stAfter.Tasks) != 1 || stAfter.Tasks[0].ID != "t2" {
+		t.Fatalf("expected only t2 in state.Tasks, got %+v", stAfter.Tasks)
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".wefto", "history", "t1.json")); err != nil {
+		t.Fatalf("expected archived t1.json: %v", err)
+	}
+
+	// Duplicate ID check still rejects archived task ID t1.
+	stAfter.Tasks[0].Evidence = []Evidence{{
+		ID:       "ev2",
+		Command:  "check",
+		Outcome:  "passed",
+		TestedAt: "2026-11-30T12:01:00Z",
+		Inputs:   []Input{{Path: "spec.md", SHA256: specStamp.SHA256()}},
+		Summary:  "ok",
+	}}
+	stAfter.Revision++
+	_, stamp2, err := w.ReadState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.WriteState(stamp2, stAfter.Revision-1, stAfter); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.FinishTask(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := w.StartTask("t1", "Duplicate archived ID", "spec.md"); !errors.Is(err, ErrConflict) {
+		t.Fatalf("expected ErrConflict for archived task ID, got %v", err)
+	}
+
+	// Explicit ArchiveCompletedTasks is an idempotent no-op when only active task remains.
+	archived, _, err := w.ArchiveCompletedTasks()
+	if err != nil || len(archived) != 0 {
+		t.Fatalf("expected 0 archived when t2 is active, got %v err=%v", archived, err)
+	}
+}

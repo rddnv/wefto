@@ -1,0 +1,101 @@
+{
+  "id": "context-and-handoff",
+  "batch": "06",
+  "objective": "Give another agent a bounded packet it can use offline.",
+  "acceptance": "docs/roadmap.md#batch-06",
+  "status": "complete",
+  "completed": [
+    "06.a",
+    "06.b",
+    "06.c"
+  ],
+  "next_action": "When assigned Batch 07, read its roadmap section, CLI, workspace, security and verification contracts, and begin 07.a with read-only doctor diagnostics and check plan resolution. Use a high-capability process/security model with high reasoning effort.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-06",
+    "docs/roadmap.md#batch-07",
+    "docs/contracts/continuity.md",
+    "docs/contracts/cli.md",
+    "docs/security.md",
+    "docs/verification.md#context-and-handoff-checks"
+  ],
+  "evidence": [
+    {
+      "id": "context-export-and-handoff-tests",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestContext' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:05:02Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/context.go",
+          "sha256": "d66cf34a6af09ec289e5e764f2ea8cc07365d05e83a5f168e6058011ab0e9669"
+        },
+        {
+          "path": "internal/workspace/checkpoint.go",
+          "sha256": "3630e56691a9f99b193ee74bf2be773e1b47cf318d524fa52043c6393db1f4a8"
+        },
+        {
+          "path": "internal/workspace/context_test.go",
+          "sha256": "1b9fe2c9f0f7c54c2daed037347f3f40fce54cf32fa01386667916b7c5a698f8"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "bfb72a3c4e44dd9035f7abec8a787c7eca15031fb7358ae5abde21e52c19ee6e"
+        },
+        {
+          "path": "internal/cli/checkpoint.go",
+          "sha256": "7944760ca5703505b9810f11ee1867648162f06f126df05f2ef29bb03f8e0370"
+        },
+        {
+          "path": "internal/cli/context.go",
+          "sha256": "bb74612261e5a8a5d0eef6ac567cabda88941e4314e1944a827c08dfc18ea82c"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "c9192fef51048ccb70b44743d113f84c09711125e1e8d72aeb33cd54b06eb19b"
+        },
+        {
+          "path": "internal/cli/context_test.go",
+          "sha256": "7ec2496463a74f48b461e646bb38e24982217dc214ec277c9b1ff3e1845f0e4c"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "07464a650549c92b0bb9ddbe50d2b3b859bb5e0cb26d14f9b51f848d0bb61100"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "a7eae36a79337e4f724cb82765e5228a69c631953d187551a503b38f5701d98a"
+        },
+        {
+          "path": "README.md",
+          "sha256": "aabb4b3e7784fa76270b1bdba0672c159e28acb88d9829d2454f2bfff75d2c49"
+        }
+      ],
+      "summary": "All Batch 06 workspace and CLI tests (T06 byte-identical budgeted exports, UTF-8 boundary trimming, omission counts, minimum-budget exit 2, T08 sensitive/ignored/binary/symlink/inline-secret exclusions, and T10 shared resume/export continuity packets with and without Git), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64.",
+      "head": "8c5cabf86eb363b2d752fa2c252f3dfc20921070",
+      "exit_code": 0
+    },
+    {
+      "id": "context-native-arm64-and-cross-compile",
+      "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run 'TestContext' -test.v",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:05:02Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/context.go",
+          "sha256": "d66cf34a6af09ec289e5e764f2ea8cc07365d05e83a5f168e6058011ab0e9669"
+        },
+        {
+          "path": "internal/cli/context.go",
+          "sha256": "bb74612261e5a8a5d0eef6ac567cabda88941e4314e1944a827c08dfc18ea82c"
+        }
+      ],
+      "summary": "Native macOS arm64 APFS execution of TestContext suites passed. Cross-compilation passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+      "head": "8c5cabf86eb363b2d752fa2c252f3dfc20921070",
+      "exit_code": 0,
+      "limitations": [
+        "Native Linux and Windows execution of the Batch 06 context export suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+      ]
+    }
+  ]
+}

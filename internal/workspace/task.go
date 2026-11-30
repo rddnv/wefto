@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"slices"
 	"strings"
 	"unicode"
@@ -238,6 +240,82 @@ func (w *Workspace) StartTask(id, objective, acceptance string) (Task, int, erro
 	return w.StartTaskWithOptions(id, objective, acceptance, TaskOptions{})
 }
 
+const taskHistoryDir = ".wefto/history"
+
+func taskHistoryPath(id string) string {
+	return taskHistoryDir + "/" + id + ".json"
+}
+
+// ArchiveCompletedTasks moves completed, non-active, non-checkpointed tasks out
+// of .wefto/state.json into .wefto/history/<id>.json in a single atomic transaction
+// so active state stays compact and fast to read.
+func (w *Workspace) ArchiveCompletedTasks() ([]string, int, error) {
+	state, stamp, err := w.ReadState()
+	if err != nil {
+		return nil, 0, err
+	}
+	kept, archived, changes, err := w.planTaskArchive(&state)
+	if err != nil {
+		return nil, 0, err
+	}
+	if len(archived) == 0 {
+		return []string{}, state.Revision, nil
+	}
+	if err := w.ensureSafeParentDir(taskHistoryPath(archived[0])); err != nil {
+		return nil, 0, err
+	}
+	state.Tasks = kept
+	state.Revision++
+	rawState, err := json.MarshalIndent(state, "", "  ")
+	if err != nil {
+		return nil, 0, err
+	}
+	rawState = append(rawState, '\n')
+	if _, err := ParseState(rawState); err != nil {
+		return nil, 0, err
+	}
+	changes = append(changes, Change{
+		Path:   StatePath,
+		Before: stamp,
+		After:  rawState,
+	})
+	if err := w.Apply("task-archive", changes); err != nil {
+		return nil, 0, err
+	}
+	return archived, state.Revision, nil
+}
+
+func (w *Workspace) planTaskArchive(state *State) (kept []Task, archived []string, changes []Change, err error) {
+	kept = make([]Task, 0, len(state.Tasks))
+	for _, t := range state.Tasks {
+		isActive := state.ActiveTask != nil && *state.ActiveTask == t.ID
+		isCheckpointed := state.Checkpoint != nil && state.Checkpoint.TaskID == t.ID
+		if t.Status != "complete" || isActive || isCheckpointed {
+			kept = append(kept, t)
+			continue
+		}
+		raw, mErr := json.MarshalIndent(t, "", "  ")
+		if mErr != nil {
+			return nil, nil, nil, mErr
+		}
+		raw = append(raw, '\n')
+		p := taskHistoryPath(t.ID)
+		existing, _, iErr := w.inspect(p)
+		switch {
+		case iErr == nil:
+			if string(existing) != string(raw) {
+				return nil, nil, nil, fmt.Errorf("%w: archived task %s differs from existing history", ErrConflict, t.ID)
+			}
+		case errors.Is(iErr, fs.ErrNotExist):
+			changes = append(changes, Change{Path: p, After: raw})
+		default:
+			return nil, nil, nil, iErr
+		}
+		archived = append(archived, t.ID)
+	}
+	return kept, archived, changes, nil
+}
+
 // StartTaskWithOptions creates and activates a new task with optional batch ID
 // and additional validated local references.
 func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts TaskOptions) (Task, int, error) {
@@ -278,6 +356,11 @@ func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts 
 			return Task{}, 0, fmt.Errorf("%w: task ID already exists", ErrConflict)
 		}
 	}
+	if _, _, histErr := w.inspect(taskHistoryPath(id)); histErr == nil {
+		return Task{}, 0, fmt.Errorf("%w: task ID already exists in history", ErrConflict)
+	} else if !errors.Is(histErr, fs.ErrNotExist) {
+		return Task{}, 0, histErr
+	}
 	if active := findActiveTask(&state); active != nil && active.Status != "complete" {
 		return Task{}, 0, fmt.Errorf("%w: an open task is already active", ErrConflict)
 	}
@@ -303,11 +386,38 @@ func (w *Workspace) StartTaskWithOptions(id, objective, acceptance string, opts 
 		References:       refs,
 		Evidence:         []Evidence{},
 	}
-	state.Tasks = append(state.Tasks, task)
+	// Automatically archive any prior completed, non-checkpointed tasks so state.json stays compact.
 	activeID := id
 	state.ActiveTask = &activeID
+	kept, archived, archiveChanges, err := w.planTaskArchive(&state)
+	if err != nil {
+		return Task{}, 0, err
+	}
+	state.Tasks = append(kept, task)
 	state.Revision++
-	if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+	if len(archived) == 0 {
+		if err := w.WriteState(stamp, state.Revision-1, state); err != nil {
+			return Task{}, 0, err
+		}
+		return task, state.Revision, nil
+	}
+	if err := w.ensureSafeParentDir(taskHistoryPath(archived[0])); err != nil {
+		return Task{}, 0, err
+	}
+	rawState, err := json.MarshalIndent(state, "", "  ")
+	if err != nil {
+		return Task{}, 0, err
+	}
+	rawState = append(rawState, '\n')
+	if _, err := ParseState(rawState); err != nil {
+		return Task{}, 0, err
+	}
+	archiveChanges = append(archiveChanges, Change{
+		Path:   StatePath,
+		Before: stamp,
+		After:  rawState,
+	})
+	if err := w.Apply("task-start", archiveChanges); err != nil {
 		return Task{}, 0, err
 	}
 	return task, state.Revision, nil

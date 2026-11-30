@@ -1,0 +1,50 @@
+{
+  "id": "isolated-parallel-development",
+  "batch": "14",
+  "objective": "Allow explicitly scoped parallel work while preserving canonical state.",
+  "acceptance": "docs/roadmap.md#batch-14",
+  "status": "complete",
+  "completed": [
+    "14.a",
+    "14.b",
+    "14.c"
+  ],
+  "next_action": "When assigned Batch 15, build versioned reproducible release artifacts, checksums, release manifest, install/upgrade/uninstall documentation, and local macOS smoke tests while keeping license approval (ADR-006), native Linux/Windows release-artifact checks, and public publishing under explicit owner authority.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-14",
+    "docs/roadmap.md#batch-15",
+    "docs/contracts/workspace.md",
+    "docs/contracts/continuity.md",
+    "docs/security.md",
+    "docs/verification.md#isolated-parallel-development-checks"
+  ],
+  "evidence": [
+    {
+      "id": "parallel-isolation-tests",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/parallel \u0026\u0026 go test -race -count=1 ./internal/parallel \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 parallel.test",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:51:26Z",
+      "inputs": [
+        {
+          "path": "internal/parallel/parallel.go",
+          "sha256": "546764eca4faa6f9dc04bd05dedd544fd8dd72c5c527ff6cee9085106c5321b1"
+        },
+        {
+          "path": "internal/parallel/parallel_test.go",
+          "sha256": "8b17589e9a5d988c8c094fdf1e8c557633a71764cd0324769c88f8da270cf763"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "8f58b5296e878ca7e877e884604ea849356d49aaad421b0485082190f65015dc"
+        }
+      ],
+      "summary": "Verified disjoint worker path ownership, separate isolated workspace state and locks, explicit non-sandbox OS isolation disclosure, conflict detection for overlapping edits, out-of-scope edits, stale parent revisions and crashed worker transactions, parent dirty-edit preservation across cancellation and reconciliation, race checks, 6-target cross-compilation and native darwin/arm64 execution.",
+      "head": "356e12045ea2d09185859da5a993e75adce12c4e",
+      "exit_code": 0,
+      "limitations": [
+        "Directory-level separation does not sandbox processes; OS process isolation remains outside this package."
+      ]
+    }
+  ]
+}

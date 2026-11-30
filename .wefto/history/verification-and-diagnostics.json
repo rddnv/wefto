@@ -1,0 +1,97 @@
+{
+  "id": "verification-and-diagnostics",
+  "batch": "07",
+  "objective": "Execute user-authorized checks and associate outcomes with tested inputs.",
+  "acceptance": "docs/roadmap.md#batch-07",
+  "status": "complete",
+  "completed": [
+    "07.a",
+    "07.b",
+    "07.c"
+  ],
+  "next_action": "When assigned Batch 08, integrate initialization, tasks, checkpoint, resume, export, verify and doctor into the offline MVP acceptance matrix and begin self-hosted CLI usage.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-07",
+    "docs/roadmap.md#batch-08",
+    "docs/contracts/cli.md",
+    "docs/contracts/workspace.md",
+    "docs/security.md",
+    "docs/verification.md#verification-and-diagnostic-checks"
+  ],
+  "evidence": [
+    {
+      "id": "verify-doctor-tests",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestVerify|TestDoctor' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:22:14Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/verify.go",
+          "sha256": "403e78b179ddc5556116bab5602682067efc7caf0d72c98c8cea6aa7ef9e64f7"
+        },
+        {
+          "path": "internal/workspace/task.go",
+          "sha256": "3f26ba667b9932f50a0d920dfa3e7a3c5f4bd924ca70714be7e59965eb8a95e8"
+        },
+        {
+          "path": "internal/workspace/verify_test.go",
+          "sha256": "a7509a3a71fe0b033993e8c75bb3ea5e52d1d983550b7b2ba1f6076222328ff4"
+        },
+        {
+          "path": "internal/cli/verify.go",
+          "sha256": "ac89cdda866ac42e089d66785abe334d658d86a33018485c47fe4b356073f455"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "3224e3c375fc106c9a1a5785ee11573d973bbecaab4dd3166c8a3e08cee43cc8"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "59865eeabff161f0dbb43fefc52d7685bc965744b88f568133a365ec7fcd7126"
+        },
+        {
+          "path": "internal/cli/verify_test.go",
+          "sha256": "91322003084edb210757a630d072c292d409763bfaa1ba6a7c281c0efaf00584"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "34260e8384f6b76a5b54d3a5e0d9d3fbd286042f63341e9600a1838f34b67f01"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "799090a33959db932293e299264e9950149fa611f87d005f95feafe63dbb8ffc"
+        },
+        {
+          "path": "README.md",
+          "sha256": "08f135a2310b503affa7e8fe833c3f8caaa2f49355b11e6817183d692a9c8546"
+        }
+      ],
+      "summary": "All Batch 07 workspace and CLI tests (T07, T08, T13: doctor diagnostics, verify plan resolution without execution, explicit --allow-run, stripped env, no implicit shell, timeouts, missing/failed/skipped outcomes, dirty-tree edits during run, bounded/redacted hostile output, exit 5 for incomplete or empty selection, and stale freshness detection on reread), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64.",
+      "head": "f52114507fe76e027bdcf441337f1893e51e2583",
+      "exit_code": 0
+    },
+    {
+      "id": "verify-native-arm64-and-cross-compile",
+      "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run 'TestVerify|TestDoctor' -test.v",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:22:14Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/verify.go",
+          "sha256": "403e78b179ddc5556116bab5602682067efc7caf0d72c98c8cea6aa7ef9e64f7"
+        },
+        {
+          "path": "internal/cli/verify.go",
+          "sha256": "ac89cdda866ac42e089d66785abe334d658d86a33018485c47fe4b356073f455"
+        }
+      ],
+      "summary": "Native macOS arm64 APFS execution of TestVerify and TestDoctor suites passed. Cross-compilation passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+      "head": "f52114507fe76e027bdcf441337f1893e51e2583",
+      "exit_code": 0,
+      "limitations": [
+        "Native Linux and Windows execution of the Batch 07 verify/doctor suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+      ]
+    }
+  ]
+}

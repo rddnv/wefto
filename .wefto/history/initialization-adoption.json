@@ -1,0 +1,183 @@
+{
+  "id": "initialization-adoption",
+  "batch": "03",
+  "objective": "Initialize empty and existing projects while preserving existing files on repeat runs.",
+  "acceptance": "docs/roadmap.md#batch-03",
+  "status": "complete",
+  "completed": [
+    "03.a",
+    "03.b",
+    "03.c"
+  ],
+  "next_action": "When assigned Batch 04, read its roadmap section, workspace, continuity and CLI contracts, and begin 04.a with task lifecycle transitions and acceptance-reference validation. Use a high-capability state-management model with high reasoning effort.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-02",
+    "docs/roadmap.md#batch-03",
+    "docs/roadmap.md#batch-04",
+    "docs/contracts/workspace.md",
+    "docs/contracts/cli.md",
+    "docs/verification.md#initialization-and-adoption-checks"
+  ],
+  "evidence": [
+    {
+      "id": "prerequisite-state-check",
+      "command": "ruby tools/check-foundation.rb",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T18:21:07Z",
+      "inputs": [
+        {
+          "path": "tools/check-foundation.rb",
+          "sha256": "7abd7033b9c8b035e3c43148fa31d9d1d169b3d9918664da8eb70cd3ab54ac90"
+        },
+        {
+          "path": ".wefto/state.json",
+          "sha256": "16ad44250c3d41ae36c1bb35aa23cd4d7eb107587017209eed8b4d095ad23ed9"
+        },
+        {
+          "path": "docs/roadmap.md",
+          "sha256": "ce8a2c859dad6f1695e31be28476b0d7394edc981c43f41579849beeaea2eab8"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "e078d95f97c47bc54f6af3dc6954b1d1b97fad1a8b79be1a09297063334e31eb"
+        }
+      ],
+      "summary": "Validated the pre-session foundation at the recorded commit. This check established the canonical batch numbering and progression; it did not exercise initialization.",
+      "head": "6a49cd001d8195d745678fbfeb6ee999626297e7",
+      "exit_code": 0
+    },
+    {
+      "id": "existing-cli-regression",
+      "command": "PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH go test -count=1 ./...",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T18:21:07Z",
+      "inputs": [
+        {
+          "path": "go.mod",
+          "sha256": "8b907e57f46e212794ea4e9ac559fe673e3700fc1243d9933c9ee926feb51f0b"
+        },
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "7f9634427c81ca8ecf877c5aa7fdfa92b8a06881b8af2d04de9896ad54d14c05"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "91ac2181a9fc61155d05572853c99ba24d9b29e48fc26e1c76acf56f84a45407"
+        }
+      ],
+      "summary": "Existing Batch 01 CLI tests passed. Initialization and storage acceptance checks remain pending.",
+      "head": "6a49cd001d8195d745678fbfeb6ee999626297e7",
+      "exit_code": 0
+    },
+    {
+      "id": "init-workspace-and-cli-tests",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run TestInit -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T19:22:14Z",
+      "inputs": [
+        {
+          "path": "cmd/wefto/main.go",
+          "sha256": "765a51eb8c94e59e1d6eb4f853e8be1ef95191e9be633710ec35b69823590363"
+        },
+        {
+          "path": "go.mod",
+          "sha256": "06fc8bf7f2f0ee4a3e6daf795ea7239f29b799721e19208ee94f6fc40c36c8be"
+        },
+        {
+          "path": "go.sum",
+          "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "00cdb3035c91d330a25836321f1d17563c818577bbedcb5446cc86964852d002"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "4103d66eed4419fbcdc7b0b2a387bbf238ae68f81fce696f391cb8130c01f010"
+        },
+        {
+          "path": "internal/cli/init.go",
+          "sha256": "42b45e8c7a6b0889c318cc037261a26419190ca426309399b4bc49321c8a168e"
+        },
+        {
+          "path": "internal/cli/init_test.go",
+          "sha256": "7ee136775b604b322b70b7bed0232fb6212f6b26451954a2e2e4f8a8e9601a98"
+        },
+        {
+          "path": "internal/workspace/init.go",
+          "sha256": "371d196acdc5cad5bcd73ddbc4e373cdb8abc44b17c27439a63b57c7bde5ac79"
+        },
+        {
+          "path": "internal/workspace/init_test.go",
+          "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+        },
+        {
+          "path": "internal/workspace/recovery.go",
+          "sha256": "3d0ada2bbbf1867f4f703eba9c9344718c0c7ddd3cb8d372ce27f15c6249d6ff"
+        },
+        {
+          "path": "internal/workspace/stack.go",
+          "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+        },
+        {
+          "path": "internal/workspace/transaction.go",
+          "sha256": "4aaefd254928588563eb87be382768c1367ac2fc95f278007fc9bde70bf66ed8"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "7f9abc3eb7ca5f46e3e7b181a610c36b8c53d5459edc58b8fa133ecf21f13315"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "d937d1fcadd92adc61957053605f9707bb0b39771a8e5159b9d29892e6bb3018"
+        },
+        {
+          "path": "README.md",
+          "sha256": "2580c1885b353b76e94b36ee6dfa18dd8a0b7cc971c32c4b499984198b500a57"
+        }
+      ],
+      "summary": "All Batch 03 workspace and CLI initialization tests (T01, T02, T08 init portions), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64. Covered fresh six-file creation, idempotent reruns, read-only doc adoption, foreign/linked collisions, interrupted bootstrap recovery, mixed/unknown stacks, ignore rules, bounds, nested workspaces, overrides, Git index preservation, and CLI text/JSON/exit contracts.",
+      "head": "94118503255d48a0671098263dc22c10d7365ad7",
+      "exit_code": 0
+    },
+    {
+      "id": "init-native-arm64-and-cross-compile",
+      "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run TestInit -test.v",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T19:22:14Z",
+      "inputs": [
+        {
+          "path": "internal/cli/init.go",
+          "sha256": "42b45e8c7a6b0889c318cc037261a26419190ca426309399b4bc49321c8a168e"
+        },
+        {
+          "path": "internal/cli/init_test.go",
+          "sha256": "7ee136775b604b322b70b7bed0232fb6212f6b26451954a2e2e4f8a8e9601a98"
+        },
+        {
+          "path": "internal/workspace/init.go",
+          "sha256": "371d196acdc5cad5bcd73ddbc4e373cdb8abc44b17c27439a63b57c7bde5ac79"
+        },
+        {
+          "path": "internal/workspace/init_test.go",
+          "sha256": "82c383cd5effb278d12f192a7c825d5c7206189426dbfacf3d952dae96f5fbdf"
+        },
+        {
+          "path": "internal/workspace/stack.go",
+          "sha256": "94cda4b2c445f81e92d7e66c6f6858d935c77d54be46d45eb95c15c1ff71c847"
+        }
+      ],
+      "summary": "Native macOS arm64 APFS execution of all TestInit suites passed. Cross-compilation of the wefto binary and workspace/cli test binaries passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+      "head": "94118503255d48a0671098263dc22c10d7365ad7",
+      "exit_code": 0,
+      "limitations": [
+        "Native Linux and Windows execution of the Batch 03 initialization tests was not run locally; cross-compilation establishes compilation only until native matrix runs."
+      ]
+    }
+  ]
+}

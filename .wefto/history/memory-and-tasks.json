@@ -1,0 +1,113 @@
+{
+  "id": "memory-and-tasks",
+  "batch": "04",
+  "objective": "Persist objectives, progress, decisions by reference and durable lessons.",
+  "acceptance": "docs/roadmap.md#batch-04",
+  "status": "complete",
+  "completed": [
+    "04.a",
+    "04.b",
+    "04.c"
+  ],
+  "next_action": "When assigned Batch 05, read its roadmap section, continuity, workspace, security and CLI contracts, and begin 05.a with Git and non-Git inventory capture. Use a high-capability systems model with high reasoning effort.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-04",
+    "docs/roadmap.md#batch-05",
+    "docs/contracts/workspace.md",
+    "docs/contracts/continuity.md",
+    "docs/contracts/cli.md",
+    "docs/verification.md#memory-and-task-checks"
+  ],
+  "evidence": [
+    {
+      "id": "task-status-memory-tests",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; test -z \"$(gofmt -l cmd internal)\" \u0026\u0026 go test -count=1 -run 'TestTask|TestStatus|TestMemory' -v ./internal/workspace \u0026\u0026 go test -count=1 -run TestExecutable -v ./internal/cli \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T19:32:22Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/task.go",
+          "sha256": "7a77c2605be53633a2b82486292c8fac33eab3feabb575e3eeeea49af1d300c9"
+        },
+        {
+          "path": "internal/workspace/memory.go",
+          "sha256": "83671d531030cfb7cd53fd78cc003aa3fdf8d5027e921dea420427ea87177922"
+        },
+        {
+          "path": "internal/workspace/task_test.go",
+          "sha256": "f83c92edb76605570f9a35cb4bbd3bdda3b0c2edc153902c355fdb967bd30631"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "4291686dcbf643ae2b398d47ec0ea10e3a5377bc6a552ac35cae480e7cb587e9"
+        },
+        {
+          "path": "internal/cli/init.go",
+          "sha256": "43791858d3ca30293eb54a9187267faf8625af596e74e4beade4a42b2736ca0c"
+        },
+        {
+          "path": "internal/cli/status.go",
+          "sha256": "8acb858dbb7a6197646d96f623244107c841a1db127e6fbee5311da62b7d0b8b"
+        },
+        {
+          "path": "internal/cli/task.go",
+          "sha256": "52653146fe8996cb0849efb0ecdad3752c2d9d998ada831f481bda1e7db5a24d"
+        },
+        {
+          "path": "internal/cli/cli_test.go",
+          "sha256": "70c2610aa26934cff3d6e74146e847c41b96d1e0c5782d4dc3eb600a78a32a03"
+        },
+        {
+          "path": "internal/cli/task_test.go",
+          "sha256": "ffc5d36fcad8252ec3e548c761e75fc3f4529f35fbaa985591e5abe54c3f2a2c"
+        },
+        {
+          "path": "docs/contracts/cli.md",
+          "sha256": "4a905c48d3d8be01be7736bb1abfc8690b36e410b98122b216099afd4a97fc89"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "74effe6e1629b5b325da9e208d1fdf284f4df599681b7045ef358e087d686303"
+        },
+        {
+          "path": "README.md",
+          "sha256": "34c3a36694fe1a7035fce282bc0f3c1ae26a193b9e881ace6d8a4f90279d6391"
+        }
+      ],
+      "summary": "All Batch 04 workspace and CLI tests (T01 child-directory status discovery, T03 revision preconditions, T04 task lifecycle/replay/block/unblock/evidence-backed finish, acceptance-reference validation, and memory round-trip), race detector, vet, build and foundation validation passed on macOS with Go 1.24.3 darwin/amd64.",
+      "head": "017205c9bb3cccbd96efd8f24f03f821e4489be2",
+      "exit_code": 0
+    },
+    {
+      "id": "task-native-arm64-and-cross-compile",
+      "command": "CGO_ENABLED=0 GOOS=TARGET GOARCH=ARCH go build ./cmd/wefto; go test -c ./internal/workspace ./internal/cli (darwin/linux/windows amd64/arm64); GOOS=windows/linux GOARCH=amd64 go vet ./...; native darwin/arm64 workspace.test -test.count=1 -test.run 'TestTask|TestStatus|TestMemory' -test.v",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T19:32:22Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/task.go",
+          "sha256": "7a77c2605be53633a2b82486292c8fac33eab3feabb575e3eeeea49af1d300c9"
+        },
+        {
+          "path": "internal/workspace/memory.go",
+          "sha256": "83671d531030cfb7cd53fd78cc003aa3fdf8d5027e921dea420427ea87177922"
+        },
+        {
+          "path": "internal/cli/status.go",
+          "sha256": "8acb858dbb7a6197646d96f623244107c841a1db127e6fbee5311da62b7d0b8b"
+        },
+        {
+          "path": "internal/cli/task.go",
+          "sha256": "52653146fe8996cb0849efb0ecdad3752c2d9d998ada831f481bda1e7db5a24d"
+        }
+      ],
+      "summary": "Native macOS arm64 APFS execution of TestTask, TestStatus and TestMemory suites passed. Cross-compilation passed for darwin, linux and windows on amd64 and arm64; cross-platform go vet passed for Windows and Linux.",
+      "head": "017205c9bb3cccbd96efd8f24f03f821e4489be2",
+      "exit_code": 0,
+      "limitations": [
+        "Native Linux and Windows execution of the Batch 04 task/status suite was not run locally; cross-compilation establishes compilation only until native matrix runs."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "id": "distribution-and-release",
+  "batch": "15",
+  "objective": "Prepare reproducible native distributions and an authorized release.",
+  "acceptance": "docs/roadmap.md#batch-15",
+  "status": "complete",
+  "completed": [
+    "15.a",
+    "15.b",
+    "15.c"
+  ],
+  "next_action": "Post-audit completion roadmap (Batches 16-23) has been planned in docs/roadmap.md and awaits owner review before beginning Batch 16.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-15",
+    "docs/roadmap.md#batch-16",
+    "docs/audit-report.md",
+    "docs/decisions.md#adr-006",
+    "docs/release.md",
+    "docs/release-notes-v0.1.0.md",
+    "LICENSE",
+    "docs/product.md",
+    "docs/security.md",
+    "docs/verification.md#distribution-and-release-checks"
+  ],
+  "evidence": [
+    {
+      "id": "release-matrix-and-macos-smoke",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -count=1 -v ./internal/release \u0026\u0026 go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check; native darwin/arm64 release.test",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T20:54:43Z",
+      "inputs": [
+        {
+          "path": "internal/release/release.go",
+          "sha256": "fa6f8594f9e3f388f10824e70a7006813f0552038e114997fd445349ff5d9399"
+        },
+        {
+          "path": "internal/release/release_test.go",
+          "sha256": "c95e8825728dc9b731a934cfc95d31c737190595f00465589f89d9ac4ee78f39"
+        },
+        {
+          "path": "docs/release.md",
+          "sha256": "e8649d22671ccf98b2ae8356c00557dacd04c579be9e3b7a5db9d30418b6b73a"
+        },
+        {
+          "path": "docs/verification.md",
+          "sha256": "a96ea4a169bbcbfec31cfbe226cf54841aab97857280f30fc00c51dbdfd70bd5"
+        },
+        {
+          "path": "README.md",
+          "sha256": "5f8f2be1933d7a608590a163e62cd965958ccfd075dd2d3bb5ad29c06f377a34"
+        }
+      ],
+      "summary": "Built deterministic CGO_ENABLED=0 archives for all 6 targets (darwin/linux/windows amd64/arm64), verified SHA256SUMS.txt and release-manifest.json, confirmed tampered-archive rejection, and smoke-tested the extracted macOS binary on both darwin/amd64 and native darwin/arm64 (T09 v0-to-v1 migration, T12 Unicode path, T13 embedded version/JSON, and clean uninstall). Full repository race suite (6 Go packages) and foundation check (99 local links) passed.",
+      "head": "fc95cb50b8f533d03c4e28de76a554756ea742a9",
+      "exit_code": 0,
+      "limitations": [
+        "Native Linux and Windows release-artifact smoke tests were not executed locally.",
+        "Distribution license (ADR-006) and public release publication remain pending owner authorization."
+      ]
+    },
+    {
+      "id": "release-ci-native-matrix",
+      "command": "GitHub Actions Storage acceptance: go test -count=1 -v ./... on windows-2025, windows-11-arm, macos-15 and ubuntu-24.04",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T21:06:21Z",
+      "inputs": [
+        {
+          "path": "LICENSE",
+          "sha256": "0cabac7757cb3a0ed72ccba6c9c0339c17b6adf4faf5e2bf9baf0c8db015b690"
+        },
+        {
+          "path": "docs/decisions.md",
+          "sha256": "3dfa369a3c32571a3b2737a2a01c951a5bc7935aa7a8c410cf7e9e1cdd372af9"
+        },
+        {
+          "path": "docs/release.md",
+          "sha256": "591f411ceb44af9131ed570db8fe90a2ff14ba8b92107e4eccb647310e81acc7"
+        },
+        {
+          "path": "docs/release-notes-v0.1.0.md",
+          "sha256": "a3b5a3c312f8aed54b45272da8ffd983acc90a1e859aab92052e899023ce9caf"
+        },
+        {
+          "path": "README.md",
+          "sha256": "f7c710f79bd4bf0955b171cbbce5bacb6b00c325de4a61fdb9c0e957927248d8"
+        },
+        {
+          "path": "internal/release/release.go",
+          "sha256": "9436da8b0f15eef209c0cbe02b0c0917b7aaa169f9e2b3768fb850563ad8749a"
+        },
+        {
+          "path": "internal/release/release_test.go",
+          "sha256": "ba3070f244b47f4819a9de4f43ec0f668cff48944be1378c1000dcfc6a32bf02"
+        },
+        {
+          "path": ".github/workflows/storage.yml",
+          "sha256": "d0377727fe62ac32e4d1d90219179a3f7121ffa01121f3410e4f200c468e46fb"
+        }
+      ],
+      "summary": "All four native hosted runners passed go test -count=1 -v ./... across all six Go packages (adapters, cli, eval, parallel, release, workspace) including offline MVP acceptance and native release-archive smoke tests: darwin/arm64 (36s), linux/amd64 (1m53s), windows/amd64 NTFS (3m49s), and windows/arm64 NTFS (3m28s). Run: https://github.com/rddnv/wefto/actions/runs/46309829141. Jobs: https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493467992, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468241, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468269, https://github.com/rddnv/wefto/actions/runs/46309829141/job/141493468292.",
+      "head": "14c8f2be52daa63cc3e07185794a61c94503c178",
+      "exit_code": 0,
+      "limitations": [
+        "Public GitHub Release tagging and archive upload remain a separate owner action per owner decision."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "memory-authoring-and-skill-context",
+  "batch": "18",
+  "objective": "Provide atomic CLI memory authoring, reviewed consolidation apply, task reference management, and budgeted skill discovery inside handoff packets.",
+  "acceptance": "docs/roadmap.md#batch-18",
+  "status": "complete",
+  "completed": [
+    "18.a",
+    "18.b",
+    "18.c"
+  ],
+  "next_action": "When assigned Batch 19, read docs/roadmap.md#batch-19, AGENTS.md, docs/contracts/workspace.md and docs/contracts/cli.md. Start 19.a by configuring repository .wefto/config.yaml checks and .wefto/policies.yaml protected rules without altering protected rules in AGENTS.md.",
+  "blockers": [],
+  "references": [
+    "docs/roadmap.md#batch-18",
+    "docs/roadmap.md#batch-19",
+    "docs/contracts/workspace.md",
+    "docs/contracts/continuity.md",
+    "docs/contracts/cli.md",
+    "docs/audit-report.md"
+  ],
+  "evidence": [
+    {
+      "id": "batch-18-memory-refs-and-skill-index",
+      "command": "export PATH=/Library/Developer/CommandLineTools/usr/bin:$PATH GOTOOLCHAIN=local GOPROXY=off; go test -race -count=1 ./... \u0026\u0026 go vet ./... \u0026\u0026 go build ./... \u0026\u0026 test -z \"$(gofmt -l .)\" \u0026\u0026 ruby tools/check-foundation.rb \u0026\u0026 git diff --check",
+      "outcome": "passed",
+      "tested_at": "2026-11-29T21:44:09Z",
+      "inputs": [
+        {
+          "path": "internal/workspace/write.go",
+          "sha256": "58f008915661ecfd1c0fd0b25e502c33ebadcf00109feeba6e900904ebcd5438"
+        },
+        {
+          "path": "internal/workspace/memory.go",
+          "sha256": "49135a9afcc4175d0341a62617d72193c8ef0dd678e7b800da7053e8a4d4cfc0"
+        },
+        {
+          "path": "internal/workspace/consolidation.go",
+          "sha256": "8e6bbfadb29d4aabbb693964d7794f6a1e3d862f62c1cfc1e9dc8e63550f4dfb"
+        },
+        {
+          "path": "internal/workspace/task.go",
+          "sha256": "b86055863735c2b6a6370002b0774aff41ac5211d1ff01a444aac951fe24ba86"
+        },
+        {
+          "path": "internal/workspace/context.go",
+          "sha256": "466ad9182e37e12fe6ddafbad30b37eac824a3bbc039724d5c225e7c94a67180"
+        },
+        {
+          "path": "internal/workspace/skills_test.go",
+          "sha256": "3c66542e4f07098732623de08f9ce139f66dec6258f5555693cdfe1c207c2e3c"
+        },
+        {
+          "path": "internal/cli/cli.go",
+          "sha256": "010d6815a9ae8ecff5320db9108460fd7824c5fdd7861c843397c36ae6acabca"
+        },
+        {
+          "path": "internal/cli/task.go",
+          "sha256": "0012abac676c51f34de51ed25cf939149b3d8bd2756425907920a678faa0b11a"
+        },
+        {
+          "path": "internal/cli/skills.go",
+          "sha256": "acc64796cf9fde2776d6561107c19f6b73418185513cdaddd8bb9346b00d004e"
+        },
+        {
+          "path": "internal/cli/task_test.go",
+          "sha256": "5d68fee817b880bd84df8ab11ab05e26d14c43d10a08ad2d85b408027b175608"
+        },
+        {
+          "path": "internal/cli/skills_test.go",
+          "sha256": "61bb219384a709c40c678c1adbbc54a9687379bf8a7b48a291f9f7d7cd7a3883"
+        }
+      ],
+      "summary": "Implemented lock-guarded WriteMemory, wefto memory add, reviewed wefto memory consolidate --apply (preserving prose, all sources, and leaving conflicts untouched), repeatable --ref and optional --batch on task start/advance, and compact budgeted Agent Skills metadata inside context export and resume packets with secret redaction.",
+      "head": "fc9fc7fa0c6cf3c99267fa4b6b63075bd5e8af5f",
+      "exit_code": 0,
+      "limitations": [
+        "Automatic skill script execution and semantic memory search remain intentionally deferred."
+      ]
+    }
+  ]
+}

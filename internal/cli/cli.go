@@ -18,7 +18,7 @@ Usage:
   wefto [--workspace DIR] [--json] disconnect [claude|codex|zed|vscode|cursor|generic]
   wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]
   wefto [--workspace DIR] [--json] status
-  wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]
+  wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock|archive> [OPTIONS]
   wefto [--workspace DIR] [--json] checkpoint [--next TEXT]
   wefto [--workspace DIR] [--json] resume
   wefto [--workspace DIR] [--json] context export [--budget-bytes N]

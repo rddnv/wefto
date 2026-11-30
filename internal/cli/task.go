@@ -14,6 +14,7 @@ const taskHelpText = `Usage:
   wefto [--workspace DIR] [--json] task finish
   wefto [--workspace DIR] [--json] task block --reason TEXT
   wefto [--workspace DIR] [--json] task unblock --next TEXT
+  wefto [--workspace DIR] [--json] task archive
 
 Manage the active task lifecycle in revisioned workspace state.
 `
@@ -24,6 +25,7 @@ const (
 	taskFinishHelp  = "Usage:\n  wefto [--workspace DIR] [--json] task finish\n\nComplete the active task after verifying acceptance, blockers, and attributable evidence.\n"
 	taskBlockHelp   = "Usage:\n  wefto [--workspace DIR] [--json] task block --reason TEXT\n\nBlock the active in-progress task with a stated reason.\n"
 	taskUnblockHelp = "Usage:\n  wefto [--workspace DIR] [--json] task unblock --next TEXT\n\nClear blockers on the active blocked task and record the next action.\n"
+	taskArchiveHelp = "Usage:\n  wefto [--workspace DIR] [--json] task archive\n\nArchive completed, non-active tasks into .wefto/history/ to keep .wefto/state.json compact.\n"
 )
 
 type taskOptions struct {
@@ -131,6 +133,17 @@ func parseTask(opts options, args []string) (options, string) {
 		}
 		opts.task.next = vals["--next"]
 		return opts, ""
+	case "archive":
+		opts.command = "task archive"
+		opts.task.subcommand = "archive"
+		if len(rest) == 1 && rest[0] == "--help" {
+			opts.helpText = taskArchiveHelp
+			return opts, ""
+		}
+		if len(rest) != 0 {
+			return opts, "Invalid task archive options. Use wefto task archive --help."
+		}
+		return opts, ""
 	default:
 		return opts, "Unknown task subcommand. Use wefto task --help."
 	}
@@ -190,6 +203,22 @@ func runTask(opts options) (map[string]any, string, *failure, int) {
 		return nil, "", f, exit
 	}
 	defer w.Close()
+
+	if opts.task.subcommand == "archive" {
+		archived, rev, err := w.ArchiveCompletedTasks()
+		if err != nil {
+			f, exit := taskFailure(err)
+			return nil, "", f, exit
+		}
+		data := map[string]any{
+			"archived": archived,
+			"revision": rev,
+		}
+		if len(archived) == 0 {
+			return data, "No completed tasks to archive.\n", nil, 0
+		}
+		return data, fmt.Sprintf("Archived %d completed task(s) to .wefto/history/ at revision %d.\n", len(archived), rev), nil, 0
+	}
 
 	var (
 		task     workspace.Task
