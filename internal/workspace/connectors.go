@@ -3,6 +3,7 @@ package workspace
 import (
 	"bytes"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -422,22 +423,84 @@ func (w *Workspace) CheckConnector(agent, token string, observedStartup bool) er
 	if err = w.requireIdle(); err != nil {
 		return err
 	}
-	r, s, err := w.registration(agent)
+	r, s, err := w.authenticateHook(agent, token)
 	if err != nil {
 		return err
-	}
-	directory, err := w.DirectoryID()
-	if err != nil {
-		return err
-	}
-	if !hookToken.MatchString(token) || r.Token != token || r.Directory != directory {
-		return ErrConflict
 	}
 	if r.Observed || !observedStartup {
 		return nil
 	}
 	r.Observed = true
 	return w.writeRegistration(agent, r, s)
+}
+
+// authenticateHook is called under the workspace write lock.
+func (w *Workspace) authenticateHook(agent, token string) (registration, Stamp, error) {
+	r, stamp, err := w.registration(agent)
+	if err != nil {
+		return r, stamp, err
+	}
+	directory, err := w.DirectoryID()
+	if err != nil {
+		return r, stamp, err
+	}
+	if !hookToken.MatchString(token) || r.Token != token || r.Directory != directory {
+		return r, stamp, ErrConflict
+	}
+	return r, stamp, nil
+}
+
+const maxReminderSessions = 64
+
+// ClaimTaskReminder remembers a bounded set of recent sessions without storing
+// host session IDs or changing canonical task state.
+func (w *Workspace) ClaimTaskReminder(agent, token, session string) (bool, error) {
+	if agent != "claude" && agent != "codex" {
+		return false, ErrArgument
+	}
+	unlock, err := w.beginWrite()
+	if err != nil {
+		return false, err
+	}
+	defer unlock()
+	if err := w.requireIdle(); err != nil {
+		return false, err
+	}
+	if _, _, err := w.authenticateHook(agent, token); err != nil {
+		return false, err
+	}
+	key := sha256.Sum256([]byte(token + session))
+	digest := hex.EncodeToString(key[:])
+	path := ".wefto/connectors/" + agent + "-task-reminders.txt"
+	raw, stamp, err := w.inspect(path)
+	var seen []string
+	switch {
+	case err == nil:
+		if len(raw) > maxReminderSessions*65 {
+			return false, ErrInvalid
+		}
+		seen = strings.Fields(string(raw))
+		if len(seen) > maxReminderSessions || slices.ContainsFunc(seen, func(s string) bool { return !shaPattern.MatchString(s) }) {
+			return false, ErrInvalid
+		}
+		if slices.Contains(seen, digest) {
+			return false, nil
+		}
+	case !errors.Is(err, fs.ErrNotExist):
+		return false, err
+	}
+	// Recheck under the write lock in case another session opened a task.
+	state, _, err := w.readStateLocked()
+	if err != nil {
+		return false, err
+	}
+	if active := findActiveTask(&state); active != nil && active.Status != "complete" {
+		return false, nil
+	}
+	seen = append(seen, digest)
+	seen = seen[max(0, len(seen)-maxReminderSessions):]
+	err = w.replace(Change{Path: path, Before: stamp, After: []byte(strings.Join(seen, "\n") + "\n")}, newFileMode(), nil)
+	return err == nil, err
 }
 
 func (w *Workspace) ConnectorRegistered(agent string) bool {

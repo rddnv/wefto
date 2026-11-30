@@ -1,0 +1,1 @@
+A recognized native edit without an open task emits a concise nonblocking reminder, at most once per recently seen session. Read-only events and normal checkpointing stay quiet. Preserve hook configuration and the canonical state format. Measure typical hook overhead and run regression checks.

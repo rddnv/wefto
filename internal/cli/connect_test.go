@@ -50,12 +50,62 @@ func (p connectorProject) write(path, text string) {
 }
 func (p connectorProject) event(agent, event, tool string, want int) string {
 	p.t.Helper()
+	return p.sessionEvent(agent, event, tool, "replay-session", want)
+}
+func (p connectorProject) sessionEvent(agent, event, tool, session string, want int) string {
+	p.t.Helper()
 	var r struct{ Token string }
 	if err := json.Unmarshal(p.read(".wefto/connectors/"+agent+".json"), &r); err != nil {
 		p.t.Fatal(err)
 	}
-	data, _ := json.Marshal(map[string]string{"cwd": p.root, "session_id": "replay-session", "hook_event_name": event, "tool_name": tool, "last_assistant_message": "private transcript sentinel", "tool_response": "private result sentinel"})
+	data, _ := json.Marshal(map[string]string{"cwd": p.root, "session_id": session, "hook_event_name": event, "tool_name": tool, "last_assistant_message": "private transcript sentinel", "tool_response": "private result sentinel"})
 	return p.run(want, string(data), "hook", agent, r.Token)
+}
+
+func TestConnectorMissingTaskReminder(t *testing.T) {
+	for agent, tool := range map[string]string{"claude": "Edit", "codex": "apply_patch"} {
+		t.Run(agent, func(t *testing.T) {
+			p := connectorProject{t.TempDir(), t}
+			p.run(0, "", "init")
+			p.run(0, "", "connect", agent)
+			receiptPath := ".wefto/connectors/" + agent + "-task-reminders.txt"
+			before := p.read(workspace.StatePath)
+			if p.event(agent, "PostToolUse", "Read", 0) != "" || p.event(agent, "Stop", "", 0) != "" {
+				t.Fatal("read or stop emitted a reminder")
+			}
+			if _, err := os.Stat(filepath.Join(p.root, receiptPath)); !os.IsNotExist(err) {
+				t.Fatalf("read or stop created a receipt: %v", err)
+			}
+
+			want, _ := json.Marshal(map[string]any{
+				"hookSpecificOutput": map[string]string{"hookEventName": "PostToolUse", "additionalContext": taskReminder},
+			})
+			for i := range 2 {
+				session := fmt.Sprintf("private-session-%d", i)
+				if output := p.sessionEvent(agent, "PostToolUse", tool, session, 0); output != string(want)+"\n" {
+					t.Fatalf("first edit: %q", output)
+				}
+			}
+			receipts := p.read(receiptPath)
+			if bytes.Contains(receipts, []byte("private-session")) || bytes.Contains(receipts, []byte("sentinel")) {
+				t.Fatal("receipt persisted raw hook data")
+			}
+			if p.sessionEvent(agent, "PostToolUse", tool, "private-session-0", 0) != "" {
+				t.Fatal("repeated reminder after another session edited")
+			}
+			if !bytes.Equal(before, p.read(workspace.StatePath)) || !bytes.Equal(receipts, p.read(receiptPath)) {
+				t.Fatal("missing task or repeated edit changed canonical state or rewrote receipt")
+			}
+			p.run(0, "", "task", "start", "--id", "recorded", "--objective", "Add dark mode", "--criteria", "Theme survives restart")
+			if output := p.event(agent, "PostToolUse", tool, 0); output != "" || p.state().Checkpoint == nil {
+				t.Fatalf("active task should checkpoint silently: %q", output)
+			}
+			p.run(0, "", "task", "block", "--reason", "Waiting for user input")
+			if p.event(agent, "PostToolUse", tool, 0) != "" || !bytes.Equal(receipts, p.read(receiptPath)) {
+				t.Fatal("an existing task triggered a reminder")
+			}
+		})
+	}
 }
 func (p connectorProject) summary(agent string) string {
 	p.t.Helper()

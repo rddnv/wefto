@@ -19,15 +19,21 @@ type ResumeResult struct {
 	Handoff    string     `json:"handoff"`
 }
 
+var errNoOpenTask = fmt.Errorf("%w: an active task is required to save a checkpoint", ErrConflict)
+
 // SaveCheckpoint captures a read-only workspace inventory for the active task
 // and persists it into revisioned state without creating a Git commit.
 func (w *Workspace) SaveCheckpoint(nextAction *string) (Checkpoint, int, error) {
 	return w.saveCheckpoint(nextAction, false, false)
 }
 
-func (w *Workspace) AutoCheckpoint(flush bool) error {
+// AutoCheckpoint reports whether there was no open task to checkpoint.
+func (w *Workspace) AutoCheckpoint(flush bool) (bool, error) {
 	_, _, err := w.saveCheckpoint(nil, true, flush)
-	return err
+	if err == errNoOpenTask {
+		return true, nil
+	}
+	return false, err
 }
 
 func (w *Workspace) saveCheckpoint(nextAction *string, automatic, flush bool) (Checkpoint, int, error) {
@@ -43,11 +49,14 @@ func (w *Workspace) saveCheckpoint(nextAction *string, automatic, flush bool) (C
 		return Checkpoint{}, 0, err
 	}
 	active := findActiveTask(&state)
-	if automatic && (active == nil || active.Status != "in_progress") {
-		return Checkpoint{}, state.Revision, nil
-	}
 	if active == nil {
-		return Checkpoint{}, 0, fmt.Errorf("%w: an active task is required to save a checkpoint", ErrConflict)
+		return Checkpoint{}, 0, errNoOpenTask
+	}
+	if automatic && active.Status == "complete" {
+		return Checkpoint{}, state.Revision, errNoOpenTask
+	}
+	if automatic && active.Status != "in_progress" {
+		return Checkpoint{}, state.Revision, nil
 	}
 	now := time.Now
 	if w.now != nil {

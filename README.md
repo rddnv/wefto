@@ -60,6 +60,8 @@ wefto connect --dry-run
 
 You don't need to run Wefto commands manually during normal coding. Talk to your agent as usual — when you switch editors, models, or sessions, just say **"continue"** and the next agent reads your saved objective, next action, changed files, and durable project decisions automatically.
 
+If Claude Code or Codex edits before saving the task, Wefto sends a brief reminder after the edit. The agent can then save your original goal from the current chat. This uses the existing edit hook and leaves the edit in place. MCP-only integrations provide context when asked and have no edit notifications.
+
 ## Supported tools
 
 | Tool / IDE | How `wefto connect` integrates |

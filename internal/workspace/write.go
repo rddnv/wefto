@@ -28,6 +28,10 @@ func (w *Workspace) ReadState() (State, Stamp, error) {
 	if err := w.requireIdle(); err != nil {
 		return State{}, Stamp{}, err
 	}
+	return w.readStateLocked()
+}
+
+func (w *Workspace) readStateLocked() (State, Stamp, error) {
 	data, stamp, err := w.inspect(StatePath)
 	if err != nil {
 		return State{}, Stamp{}, err
