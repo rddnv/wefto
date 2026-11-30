@@ -63,7 +63,7 @@ func (p connectorProject) sessionEvent(agent, event, tool, session string, want 
 }
 
 func TestConnectorMissingTaskReminder(t *testing.T) {
-	for agent, tool := range map[string]string{"claude": "Edit", "codex": "apply_patch"} {
+	for agent, tool := range map[string]string{"claude": "Edit", "codex": "apply_patch", "generic": "write_file"} {
 		t.Run(agent, func(t *testing.T) {
 			p := connectorProject{t.TempDir(), t}
 			p.run(0, "", "init")
@@ -72,6 +72,9 @@ func TestConnectorMissingTaskReminder(t *testing.T) {
 			before := p.read(workspace.StatePath)
 			if p.event(agent, "PostToolUse", "Read", 0) != "" || p.event(agent, "Stop", "", 0) != "" {
 				t.Fatal("read or stop emitted a reminder")
+			}
+			if agent == "generic" && p.event(agent, "PostToolUse", "custom_inspect", 0) != "" {
+				t.Fatal("an unclassified generic event emitted a reminder")
 			}
 			if _, err := os.Stat(filepath.Join(p.root, receiptPath)); !os.IsNotExist(err) {
 				t.Fatalf("read or stop created a receipt: %v", err)
@@ -633,6 +636,14 @@ func TestVSCodeAndCursorConnectors(t *testing.T) {
 	gemOut := gem.run(0, "", "--json", "connect", "gemini")
 	if !strings.Contains(gemOut, `"agent":"gemini"`) || !strings.Contains(gemOut, `"mcp_enabled":true`) {
 		t.Fatalf("connect gemini json: %s", gemOut)
+	}
+	if got := string(gem.read("GEMINI.md")); got != "@./AGENTS.md\n" {
+		t.Fatalf("unexpected Gemini instruction pointer: %q", got)
+	}
+	gem.write("GEMINI.md", "# Project-specific instructions\n")
+	gem.run(0, "", "connect", "gemini")
+	if got := string(gem.read("GEMINI.md")); got != "# Project-specific instructions\n" {
+		t.Fatalf("connect replaced custom Gemini instructions: %q", got)
 	}
 	gemAfter := string(gem.read(".gemini/settings.json"))
 	for _, want := range []string{`"theme": "Default"`, `"other"`, `"wefto"`, `"mcp"`, `"serve"`} {

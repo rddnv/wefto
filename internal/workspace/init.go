@@ -222,7 +222,8 @@ const initialAgents = "# Project instructions\n" +
 	"\n" +
 	"When starting or resuming work, run `wefto resume` once from the project root (skip if a session hook already injected the handoff). Use the saved objective, acceptance criteria, and next action directly alongside the user's request. Only read [.wefto/state.json](.wefto/state.json) and [.wefto/memory.md](.wefto/memory.md) if the `wefto` CLI is unavailable.\n" +
 	"\n" +
-	"Keep Wefto bookkeeping minimal: do not run `wefto --help`, only run `wefto verify --allow-run` when checks are configured, and before pausing or handing off an active task run `wefto checkpoint --next \"what to do next\"` once. Start a task with `wefto task start` only if no task is active.\n"
+	"Before the first edit for a change request, save the user's goal if there is no open task: `wefto task start --id ID --objective TEXT --criteria TEXT`. Use the user's requirements for the criteria. Skip task creation for questions.\n" +
+	"Run `wefto verify --allow-run` only when checks are configured. Before pausing or handing off an active task, run `wefto checkpoint --next \"what to do next\"` once.\n"
 
 const initialReadme = "# Project\n\nDescribe the project and how to build or test it here. Project state and durable notes live under .wefto/.\n"
 

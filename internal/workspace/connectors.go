@@ -455,7 +455,7 @@ const maxReminderSessions = 64
 // ClaimTaskReminder remembers a bounded set of recent sessions without storing
 // host session IDs or changing canonical task state.
 func (w *Workspace) ClaimTaskReminder(agent, token, session string) (bool, error) {
-	if agent != "claude" && agent != "codex" {
+	if agent != "claude" && agent != "codex" && agent != "generic" {
 		return false, ErrArgument
 	}
 	unlock, err := w.beginWrite()

@@ -19,6 +19,11 @@ type compatTarget struct {
 
 var compatTargets = []compatTarget{
 	{
+		Tool:     "gemini",
+		Path:     "GEMINI.md",
+		Template: "@./AGENTS.md\n",
+	},
+	{
 		Tool: "claude",
 		Path: "CLAUDE.md",
 		Template: "# Claude Code instructions\n\n" +

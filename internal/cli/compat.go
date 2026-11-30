@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	compatHelpText     = "Usage:\n  wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]\n\nGenerate opt-in cross-agent compatibility pointers referencing canonical AGENTS.md and .wefto/.\nSupported tools: claude, copilot, cursor.\n"
-	compatSyncHelpText = "Usage:\n  wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]\n\nCreate or preview opt-in compatibility pointers (claude, copilot, cursor) without duplicating prose.\n"
+	compatHelpText     = "Usage:\n  wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]\n\nGenerate opt-in cross-agent compatibility pointers referencing canonical AGENTS.md and .wefto/.\nSupported tools: claude, copilot, cursor, gemini.\n"
+	compatSyncHelpText = "Usage:\n  wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]\n\nCreate or preview opt-in compatibility pointers (claude, copilot, cursor, gemini) without duplicating prose.\n"
 )
 
 func parseCompat(opts options, args []string) (options, string) {
@@ -41,7 +41,7 @@ func parseCompat(opts options, args []string) (options, string) {
 			opts.dryRun = true
 		case "--tool":
 			if i+1 >= len(rest) || strings.TrimSpace(rest[i+1]) == "" || strings.HasPrefix(rest[i+1], "--") {
-				return opts, "The tool option requires a supported tool name (claude, copilot, cursor)."
+				return opts, "The tool option requires a supported tool name (claude, copilot, cursor, gemini)."
 			}
 			i++
 			opts.compatTools = append(opts.compatTools, rest[i])
@@ -57,7 +57,7 @@ func parseCompat(opts options, args []string) (options, string) {
 
 func runCompatSync(opts options) (map[string]any, string, *failure, int) {
 	if _, err := workspace.ValidateCompatTools(opts.compatTools); err != nil {
-		return nil, "", &failure{"usage_error", "Unknown compatibility tool. Supported tools: claude, copilot, cursor."}, 2
+		return nil, "", &failure{"usage_error", "Unknown compatibility tool. Supported tools: claude, copilot, cursor, gemini."}, 2
 	}
 	w, err := discoverWorkspace(opts)
 	if err != nil {

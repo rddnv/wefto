@@ -110,6 +110,8 @@ func connectorCompatTool(agent string) (tool, path string, ok bool) {
 		return "copilot", ".github/copilot-instructions.md", true
 	case "cursor":
 		return "cursor", ".cursor/rules/wefto.mdc", true
+	case "gemini":
+		return "gemini", "GEMINI.md", true
 	default:
 		return "", "", false
 	}
@@ -354,7 +356,9 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 		case "gemini":
 			data["settings_path"] = ".gemini/settings.json"
 			data["mcp_enabled"] = true
-			msg = "Installed gemini MCP server in .gemini/settings.json and enabled mcp in .wefto/config.yaml. Run wefto doctor to check.\n"
+			data["compat_created"] = compatRes.Created
+			data["compat_preserved"] = compatRes.Preserved
+			msg = "Installed Gemini MCP context and checked the GEMINI.md instruction pointer. Run wefto doctor to check.\n"
 		case "generic":
 			cmd, _ := w.ConnectorHookCommand("generic")
 			data["hook_command"] = cmd
@@ -445,18 +449,21 @@ func runHook(o options, in io.Reader, out, diag io.Writer) int {
 		return 1
 	}
 	if e.Name != "SessionStart" {
+		edit := false
 		if e.Name == "PostToolUse" {
+			switch e.Tool {
+			case "apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit":
+				edit = true
+			case "write_file", "edit_file", "replace":
+				edit = o.agent == "generic"
+			}
 			if o.agent == "generic" {
 				switch e.Tool {
 				case "Read", "read_file", "Glob", "Grep", "LS", "list_dir", "view_file":
 					return 0
 				}
-			} else {
-				switch e.Tool {
-				case "apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit":
-				default:
-					return 0
-				}
+			} else if !edit {
+				return 0
 			}
 		}
 		missingTask, err := w.AutoCheckpoint(e.Name == "Stop")
@@ -464,7 +471,7 @@ func runHook(o options, in io.Reader, out, diag io.Writer) int {
 			fmt.Fprintln(diag, "Wefto could not save this snapshot.")
 			return 1
 		}
-		if missingTask && e.Name == "PostToolUse" && (o.agent == "claude" || o.agent == "codex") {
+		if missingTask && edit {
 			claimed, err := w.ClaimTaskReminder(o.agent, o.token, e.Session)
 			if err != nil {
 				fmt.Fprintln(diag, "Wefto could not record the task reminder.")

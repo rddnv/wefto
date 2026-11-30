@@ -1,0 +1,1 @@
+Wefto-generated instructions tell any compatible agent to save the user task before edits. The generic hook accepts normalized edit events, with one concise reminder for a missing task and silence on read events, while preserving existing files and automatic checkpoints.

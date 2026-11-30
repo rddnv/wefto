@@ -60,7 +60,9 @@ wefto connect --dry-run
 
 You don't need to run Wefto commands manually during normal coding. Talk to your agent as usual — when you switch editors, models, or sessions, just say **"continue"** and the next agent reads your saved objective, next action, changed files, and durable project decisions automatically.
 
-If Claude Code or Codex edits before saving the task, Wefto sends a brief reminder after the edit. The agent can then save your original goal from the current chat. This uses the existing edit hook and leaves the edit in place. MCP-only integrations provide context when asked and have no edit notifications.
+Wefto's generated `AGENTS.md` tells agents to save your goal before editing. If an edit slips through, Claude Code, Codex, and custom hosts using the generic edit hook can deliver a brief reminder. Editors connected through MCP can read saved context. Automatic reminders require the host to forward edit events and show the hook's response.
+
+Run `wefto update --apply` with the updated binary to refresh an unmodified Wefto-generated `AGENTS.md`. If you maintain your own agent instructions, add the same before-edit rule there. Existing custom files are preserved.
 
 ## Supported tools
 
@@ -71,7 +73,7 @@ If Claude Code or Codex edits before saving the task, Wefto sends a brief remind
 | **Zed** | Local MCP context server for all Zed models (`.zed/settings.json`) |
 | **VS Code / Copilot** | Local MCP server (`.vscode/mcp.json`) + `.github/copilot-instructions.md` pointer |
 | **Cursor** | Local MCP server (`.cursor/mcp.json`) + `.cursor/rules/wefto.mdc` pointer |
-| **Gemini CLI** | Local MCP server (`.gemini/settings.json`) |
+| **Gemini CLI** | Local MCP server (`.gemini/settings.json`) + `GEMINI.md` importing `AGENTS.md` |
 | **Antigravity & others** | Works out of the box via `AGENTS.md` (or use `wefto connect generic` for custom shell hooks) |
 
 ## Useful commands

@@ -10,7 +10,7 @@ import (
 	"github.com/rddnv/wefto/internal/workspace"
 )
 
-const initHelpText = "Usage:\n  wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...\n\nInitialize an existing directory or adopt a project in place.\nUse --dry-run to preview changes. Optional --compat generates tool pointers (claude, copilot, cursor).\n"
+const initHelpText = "Usage:\n  wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...\n\nInitialize an existing directory or adopt a project in place.\nUse --dry-run to preview changes. Optional --compat generates tool pointers (claude, copilot, cursor, gemini).\n"
 
 func parseInit(opts options, args []string) (options, string) {
 	if len(args) == 1 && args[0] == "--help" {
@@ -26,7 +26,7 @@ func parseInit(opts options, args []string) (options, string) {
 			opts.dryRun = true
 		case "--compat":
 			if i+1 >= len(args) || strings.TrimSpace(args[i+1]) == "" || strings.HasPrefix(args[i+1], "--") {
-				return opts, "The compat option requires a supported tool name (claude, copilot, cursor)."
+				return opts, "The compat option requires a supported tool name (claude, copilot, cursor, gemini)."
 			}
 			i++
 			opts.compatTools = append(opts.compatTools, args[i])
@@ -40,7 +40,7 @@ func parseInit(opts options, args []string) (options, string) {
 func runInit(opts options) (map[string]any, string, *failure, int) {
 	if len(opts.compatTools) > 0 {
 		if _, err := workspace.ValidateCompatTools(opts.compatTools); err != nil {
-			return nil, "", &failure{"usage_error", "Unknown compatibility tool. Supported tools: claude, copilot, cursor."}, 2
+			return nil, "", &failure{"usage_error", "Unknown compatibility tool. Supported tools: claude, copilot, cursor, gemini."}, 2
 		}
 	}
 	target := opts.workspace
