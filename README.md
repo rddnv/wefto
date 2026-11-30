@@ -84,6 +84,22 @@ wefto disconnect                # Cleanly remove all Wefto connectors
 
 For the full list of commands (tasks, verification, memory, skills, reviews, MCP/ACP servers, parallel worktrees, and releases), see the [CLI contract](docs/contracts/cli.md#operations).
 
+## Token efficiency
+
+Measured across 3 interrupted-session tasks on real open-source repositories (`go-chi/chi`, `ai/nanoid`, and `more-itertools`) using the same model and cold resume prompt (all setups passed 100% of hidden tests):
+
+| Setup | Total tokens (Go + JS + Python) | Turns | Relative cost |
+|---|---:|---:|---:|
+| **Wefto** | **1.39M** | **42** | **1.00×** |
+| **BMAD Method** (`bmad-agent-dev`) | 1.70M | 50 | 1.22× |
+| **Baseline** (plain markdown note) | 1.72M | 54 | 1.24× |
+| **OpenSpec** | 2.00M | 52 | 1.43× |
+| **ECC** (language rules + skills) | 2.57M | 57 | 1.85× |
+| **Superpowers** (core skills + TDD) | 2.70M | 59 | 1.94× |
+| **Trellis** | 2.70M | 54 | 1.94× |
+
+Because Wefto handles continuity in compiled Go (`wefto resume` and lifecycle hooks) rather than loading large prompt or skill libraries on every session, handoffs stay compact (~350–1,000 tokens). Optional `SKILL.md` playbooks remain supported with 1-line progressive disclosure when you want them.
+
 ## License
 
 Wefto is licensed under the Apache License 2.0 ([LICENSE](LICENSE), approved in [ADR-006](docs/decisions.md#adr-006)).
