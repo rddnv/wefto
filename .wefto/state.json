@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 107,
+  "revision": 109,
   "active_task": "automatic-agent-handoffs",
   "tasks": [
     {
@@ -16,7 +16,7 @@
         "universal-connect",
         "auto-connect-default"
       ],
-      "next_action": "Archived completed tasks to .wefto/history/ and verified compact state.json.",
+      "next_action": "Streamlined AGENTS.md, inlined task criteria in SessionSummary, and surfaced unconfigured checks in resume (benchmarked 58% token reduction).",
       "blockers": [],
       "references": [
         "docs/contracts/continuity.md",
@@ -31,7 +31,7 @@
           "id": "foundation",
           "command": "ruby tools/check-foundation.rb",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:30:09Z",
+          "tested_at": "2026-11-30T16:07:36Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -315,7 +315,7 @@
             },
             {
               "path": "internal/workspace/checkpoint.go",
-              "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+              "sha256": "552f131c22679c648839140c9d1da2ee9eac44cf678dffefff736dc869fc1808"
             },
             {
               "path": "internal/workspace/checkpoint_test.go",
@@ -339,7 +339,7 @@
             },
             {
               "path": "internal/workspace/context.go",
-              "sha256": "547a5150d10331fe95f74c9fe8d6d0d7ecfcd1e6700ea32df057bc961302c051"
+              "sha256": "be45e16498c0faccb35fb6baabbf5a317dfa9472f9fccc36fc9865403d68d6dd"
             },
             {
               "path": "internal/workspace/context_test.go",
@@ -363,7 +363,7 @@
             },
             {
               "path": "internal/workspace/init.go",
-              "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
+              "sha256": "2af435d9bc52c3cd42ee23faf3809da7ac1eb02e95f23bd6dfc6b6b84947b17d"
             },
             {
               "path": "internal/workspace/init_test.go",
@@ -484,15 +484,15 @@
           ],
           "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 219 local links.",
           "exit_code": 0,
-          "duration_ms": 3266,
+          "duration_ms": 3102,
           "input_set_sha256": "36e5498080e2356265736f7a7da139dffc6c6ced98704daee2ee2e6e5e283822",
-          "index_sha256": "1466151f5866c33ed84ae3c680b9268f32245a2bf69c7758f976fdf30deb35ce"
+          "index_sha256": "d8f0c21611386b7c3136867a5ad0087bd8b9bdf835076e78cc0a87e2293d66af"
         },
         {
           "id": "go-vet",
           "command": "go vet ./...",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:30:12Z",
+          "tested_at": "2026-11-30T16:07:39Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -776,7 +776,7 @@
             },
             {
               "path": "internal/workspace/checkpoint.go",
-              "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+              "sha256": "552f131c22679c648839140c9d1da2ee9eac44cf678dffefff736dc869fc1808"
             },
             {
               "path": "internal/workspace/checkpoint_test.go",
@@ -800,7 +800,7 @@
             },
             {
               "path": "internal/workspace/context.go",
-              "sha256": "547a5150d10331fe95f74c9fe8d6d0d7ecfcd1e6700ea32df057bc961302c051"
+              "sha256": "be45e16498c0faccb35fb6baabbf5a317dfa9472f9fccc36fc9865403d68d6dd"
             },
             {
               "path": "internal/workspace/context_test.go",
@@ -824,7 +824,7 @@
             },
             {
               "path": "internal/workspace/init.go",
-              "sha256": "d5a931c4302af202e229b12b6b1e66df8ad00670cd7634b4389a55e9707dd140"
+              "sha256": "2af435d9bc52c3cd42ee23faf3809da7ac1eb02e95f23bd6dfc6b6b84947b17d"
             },
             {
               "path": "internal/workspace/init_test.go",
@@ -945,204 +945,22 @@
           ],
           "summary": "Check exited with status 0.",
           "exit_code": 0,
-          "duration_ms": 2292,
+          "duration_ms": 433,
           "input_set_sha256": "36e5498080e2356265736f7a7da139dffc6c6ced98704daee2ee2e6e5e283822",
-          "index_sha256": "1466151f5866c33ed84ae3c680b9268f32245a2bf69c7758f976fdf30deb35ce"
+          "index_sha256": "d8f0c21611386b7c3136867a5ad0087bd8b9bdf835076e78cc0a87e2293d66af"
         }
       ]
     }
   ],
   "checkpoint": {
     "task_id": "automatic-agent-handoffs",
-    "state_revision": 106,
-    "captured_at": "2026-11-30T15:30:09Z",
+    "state_revision": 108,
+    "captured_at": "2026-11-30T16:07:36Z",
     "git": {
-      "head": "0d3ca61c8026ca0280a2ca43fc1e4ffffe9b8ffc",
+      "head": "5dad99c299b47cd622980eba2e4555395d97620c",
       "branch": "main"
     },
     "inventory": [
-      {
-        "path": ".wefto/history/acceptance-integrity-and-freshness.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "aa63f3d38cba63d404df6792fe79f7a6b83818132ef3a0645885589cb4969f64"
-      },
-      {
-        "path": ".wefto/history/agent-startup-instructions.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "22264ed0e2226101fcc0b89f2f52cad72918d6efb45d06a5040db4081fe422f0"
-      },
-      {
-        "path": ".wefto/history/benchmarks-docs-release-readiness.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "6c03d0dfc0f35f6bbde2952224dcad96a7f0de77e59cea107a67cdcf05e8a65e"
-      },
-      {
-        "path": ".wefto/history/checkpoints-and-recovery.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "230aa17a7b58a9853dca1c1997e807ef8379b4323989dfa23f75cf4cc2927d1a"
-      },
-      {
-        "path": ".wefto/history/cli-foundation.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "bfff596a0de05b439b40da9b62a4c14b17563c0e10d8c3918dadab9645b064fa"
-      },
-      {
-        "path": ".wefto/history/context-and-handoff.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "86eefe11656ff149e12c5a0f4646e72015d8a8f5d11267d8f25cf30e68ca31ed"
-      },
-      {
-        "path": ".wefto/history/cross-agent-compatibility-pointers.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "b996d7eb5800b63a2538da621c8b1cfe03c644fa371bc595febeeae3b1949151"
-      },
-      {
-        "path": ".wefto/history/distribution-and-release.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "57c5ba3b5d5449840a9ed1bd295fbfe27df908b46ed42890fe446803fdd9559e"
-      },
-      {
-        "path": ".wefto/history/evaluation-and-benchmarking.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "8b035237f3b581ac0bfa645fed991d56540cc4872005725ded988ac99820fefe"
-      },
-      {
-        "path": ".wefto/history/foundation.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "cad865448022ac2993498df9d18744dc2d739d9107b16bda38608a45981d62a8"
-      },
-      {
-        "path": ".wefto/history/full-self-hosting.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "c1c86cf4f0225bd149c5d7bd7ffaa24e98a4367f9962402e542c9cffda13dc60"
-      },
-      {
-        "path": ".wefto/history/initialization-adoption.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "426b1d36e88df477a7b243e4ccd829e3d3cb80773e758fee3105688329fa09ab"
-      },
-      {
-        "path": ".wefto/history/isolated-parallel-development.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "bd85ee12f145032209cc040b10c9f23982cd85743f9e812ec6e813fa4dfb76e4"
-      },
-      {
-        "path": ".wefto/history/mcp-acp-stdio-transports.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "d56b4f2db46290ddba27cb5d4a1f374daec1214edb9f9568ee040fa127f5e4ce"
-      },
-      {
-        "path": ".wefto/history/memory-and-tasks.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "77ddcbdeaca609babf2634f2a9ddeeb68eba2248c2cd74b53ce131e1ec1bf9f1"
-      },
-      {
-        "path": ".wefto/history/memory-authoring-and-skill-context.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "9d0c542e74dc8263bfbf6456e8f44fc801b2ca33f7d32c8945cb5bfe020fe215"
-      },
-      {
-        "path": ".wefto/history/offline-mvp-acceptance.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "63b113fcad267feaa53d10cd973bcd0235884ab2c5b7625e2517d9b439ff7d54"
-      },
-      {
-        "path": ".wefto/history/optional-integrations.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "96c0b9f13d7dfc16a2d3cd35e6a3ac31e3dfd554ea147125a67c43df05137685"
-      },
-      {
-        "path": ".wefto/history/parallel-worktree-cli.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "23ee22d3a57ae2a2b7cbd94914eacef034e17856988e0e0c1a3237e62779aa24"
-      },
-      {
-        "path": ".wefto/history/policies-and-adaptive-workflows.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "5d6efe6f3f270d0f7c2b75865dc1aa73547bda5cb805d9f8361f277e5828ae24"
-      },
-      {
-        "path": ".wefto/history/post-audit-fixes.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "c4645c53f48e4c2b46ec6f886ed8d646678f18e3c641b7ada29db6533d36146d"
-      },
-      {
-        "path": ".wefto/history/review-eval-release-cli.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "28e8b6e9f74c9a5a032776be2debbb04c9887b33e898a540da911d7edd6e337b"
-      },
-      {
-        "path": ".wefto/history/skills-and-memory-consolidation.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "3616c922cd4dd113190cc32f737eec190384cdfc09c87cc270a25761f2186c7c"
-      },
-      {
-        "path": ".wefto/history/updates-and-migrations.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "c97bedad505913efcca124fec8be93d769bd11b76c8b5ef6e08e2c03d3ca091c"
-      },
-      {
-        "path": ".wefto/history/verification-and-diagnostics.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "fed429832b016aa3d1eb1cd9db1d8a8e90d96b3642a804135298708da4a7a222"
-      },
-      {
-        "path": ".wefto/history/workspace-storage.json",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "5ffd1647d5f9372eedfee320c72342e8f0175d855f0584788afbd2ca90d20180"
-      },
       {
         "path": "README.md",
         "index_status": " ",
@@ -1153,8 +971,8 @@
       {
         "path": "docs/contracts/cli.md",
         "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "1a5cd64d248c3cca10a6197f6c8323acf9be46a0",
+        "worktree_status": " ",
+        "index_oid": "8d9913fbcaa99c08ccdd66a052760402cb26b884",
         "sha256": "7a28cfd40121c948c64cb75a728d275c4ed8cbabacc956cea2d54e5db87a25c6"
       },
       {
@@ -1163,13 +981,6 @@
         "worktree_status": " ",
         "index_oid": "d1a2bb370fe8116fac98553ca40fcd3bd91e6003",
         "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
-      },
-      {
-        "path": "internal/cli/cli.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "140b7c503c8ffad0382b271d86043e1eb3658ebc",
-        "sha256": "49a240a578cf19b15b4091ded4d00ccc72dfe488f60de8bf63f9ed728f98d396"
       },
       {
         "path": "internal/cli/connect.go",
@@ -1186,11 +997,11 @@
         "sha256": "f14106cb1097358295b4fc3e1eb4d5066e849a496e683f1a4b38a5dd6c99108f"
       },
       {
-        "path": "internal/cli/task.go",
+        "path": "internal/workspace/checkpoint.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "5be04841b1276ff934a628d6cbabeac3578f9e08",
-        "sha256": "fc80572325ca3fd96b4905743065f5c1fe185b1871f4cca33263bcdcf423c943"
+        "index_oid": "f4b5ae619f80ee6057caca4f5281acce3ad50709",
+        "sha256": "552f131c22679c648839140c9d1da2ee9eac44cf678dffefff736dc869fc1808"
       },
       {
         "path": "internal/workspace/connectors.go",
@@ -1200,18 +1011,18 @@
         "sha256": "631550cf1f1e81db90ce92a226317df927d85d5599f40fa5d33dc416ddc3a210"
       },
       {
-        "path": "internal/workspace/task.go",
+        "path": "internal/workspace/context.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "2ffa9a38a87eeea144102ad82fe6d6b50e3b72ac",
-        "sha256": "0422c0e2b2556140fbd71a13edfbeea936c782be5ab8edd6c203cf16b90aac45"
+        "index_oid": "52edeadba4487b303bb7ef48a3458d2379f5f785",
+        "sha256": "be45e16498c0faccb35fb6baabbf5a317dfa9472f9fccc36fc9865403d68d6dd"
       },
       {
-        "path": "internal/workspace/task_test.go",
+        "path": "internal/workspace/init.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "ea7aa06908a539e7c8fb3817d8e457d8eda0e9dd",
-        "sha256": "d2d97510fd242ff3629f53cba8ef92d1641a2d2a6af24591bf494616789cba08"
+        "index_oid": "0ead7c861ea1b16cb8ce13110d63572bf3969dd9",
+        "sha256": "2af435d9bc52c3cd42ee23faf3809da7ac1eb02e95f23bd6dfc6b6b84947b17d"
       },
       {
         "path": "skills/system/run-workflow/SKILL.md",

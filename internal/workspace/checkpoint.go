@@ -275,7 +275,22 @@ func (w *Workspace) SessionSummary() (string, int, error) {
 		next = "No concrete next action recorded."
 	}
 	fmt.Fprintf(&b, "Task %s (%s)\nObjective: %q\nNext: %q\nAcceptance reference: %q\n", t.ID, t.Status, RedactText(t.Objective), RedactText(next), t.Acceptance)
-	fmt.Fprintf(&b, "Check freshness: %s\n", w.EvidenceStatus(t))
+	if strings.HasPrefix(t.Acceptance, ".wefto/tasks/") {
+		if raw, rErr := w.ReadFile(t.Acceptance); rErr == nil {
+			crit := strings.TrimSpace(RedactText(string(raw)))
+			if len(crit) > 1024 {
+				crit = truncateUTF8(crit, 1021) + "..."
+			}
+			if crit != "" {
+				fmt.Fprintf(&b, "Acceptance criteria:\n%s\n", crit)
+			}
+		}
+	}
+	if len(records.Config.Checks) == 0 {
+		fmt.Fprintf(&b, "Check freshness: %s (no checks configured)\n", w.EvidenceStatus(t))
+	} else {
+		fmt.Fprintf(&b, "Check freshness: %s\n", w.EvidenceStatus(t))
+	}
 	for _, e := range t.Evidence {
 		fmt.Fprintf(&b, "Check %s: %s\n", e.ID, e.Outcome)
 	}

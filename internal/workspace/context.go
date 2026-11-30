@@ -262,6 +262,8 @@ func (w *Workspace) renderContextHeader(records Records, active *Task, currentGi
 			parts = append(parts, fmt.Sprintf("%s=%s", e.ID, e.Outcome))
 		}
 		fmt.Fprintf(&b, " (%s)", strings.Join(parts, ", "))
+	} else if len(records.Config.Checks) == 0 {
+		b.WriteString(" (no configured checks in .wefto/config.yaml)")
 	}
 	b.WriteByte('\n')
 
