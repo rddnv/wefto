@@ -63,11 +63,6 @@ wefto disconnect                # Cleanly remove all Wefto connectors
 
 For the full list of commands (tasks, verification, memory, skills, reviews, MCP/ACP servers, parallel worktrees, and releases), see the [CLI contract](docs/contracts/cli.md#operations).
 
-## Development & documentation
-
-- Start contributing at [AGENTS.md](AGENTS.md).
-- Read the [product constitution](docs/product.md), [architecture](docs/architecture.md), [batch roadmap](docs/roadmap.md), [verification guide](docs/verification.md), [offline benchmarks](docs/benchmarks/README.md), or [release guide](docs/release.md).
-
 ## License
 
 Wefto is licensed under the Apache License 2.0 ([LICENSE](LICENSE), approved in [ADR-006](docs/decisions.md#adr-006)).
