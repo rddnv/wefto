@@ -25,9 +25,10 @@ var connectorPaths = map[string]string{
 	"zed":     ".zed/settings.json",
 	"vscode":  ".vscode/mcp.json",
 	"cursor":  ".cursor/mcp.json",
+	"gemini":  ".gemini/settings.json",
 	"generic": "",
 }
-var supportedConnectors = []string{"claude", "codex", "zed", "vscode", "cursor", "generic"}
+var supportedConnectors = []string{"claude", "codex", "zed", "vscode", "cursor", "gemini", "generic"}
 var hookToken = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 type mcpConnectorSpec struct {
@@ -67,6 +68,16 @@ var mcpConnectorSpecs = map[string]mcpConnectorSpec{
 			}
 		},
 		Summary: "Installed in .cursor/mcp.json (MCP server enabled for Cursor).",
+	},
+	"gemini": {
+		RootKey: "mcpServers",
+		Server: func(exe string) map[string]any {
+			return map[string]any{
+				"command": exe,
+				"args":    []any{"mcp", "serve"},
+			}
+		},
+		Summary: "Installed in .gemini/settings.json (MCP server enabled for Gemini CLI).",
 	},
 }
 

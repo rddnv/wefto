@@ -106,7 +106,7 @@ func (w *Workspace) buildContinuityPacket(records Records, active *Task, comp Co
 		allLimitations = addLimitation(allLimitations, lim)
 	}
 	evidenceStatus := w.EvidenceStatus(active)
-	header := w.renderContextHeader(records, active, currentGit, comp, evidenceStatus, allLimitations)
+	header := w.renderContextHeader(records, active, currentGit, comp, evidenceStatus, allLimitations, budget)
 
 	formatFooter := func(omitted int) string {
 		return fmt.Sprintf("\n---\nOmitted excerpts: %d\n", omitted)
@@ -216,7 +216,7 @@ func sanitizeSkillSummary(raw string) string {
 	return s
 }
 
-func (w *Workspace) renderContextHeader(records Records, active *Task, currentGit *Git, comp Comparison, evidenceStatus string, limitations []string) string {
+func (w *Workspace) renderContextHeader(records Records, active *Task, currentGit *Git, comp Comparison, evidenceStatus string, limitations []string, budget int) string {
 	var b strings.Builder
 	b.WriteString("# Wefto continuity handoff\n\n")
 	if active == nil {
@@ -235,6 +235,29 @@ func (w *Workspace) renderContextHeader(records Records, active *Task, currentGi
 	fmt.Fprintf(&b, "- Task: `%s` (%s)\n", active.ID, active.Status)
 	fmt.Fprintf(&b, "- Objective: %s\n", active.Objective)
 	fmt.Fprintf(&b, "- Acceptance: `%s`\n", active.Acceptance)
+	if budget >= 2048 && strings.HasPrefix(active.Acceptance, ".wefto/tasks/") {
+		if raw, err := w.ReadFile(active.Acceptance); err == nil {
+			crit := strings.TrimSpace(RedactText(string(raw)))
+			if len(crit) > 1024 {
+				crit = truncateUTF8(crit, 1021) + "..."
+			}
+			if crit != "" {
+				b.WriteString("- Acceptance criteria:\n")
+				for _, line := range strings.Split(crit, "\n") {
+					fmt.Fprintf(&b, "  %s\n", line)
+				}
+			}
+		}
+	}
+	var refs []string
+	for _, ref := range active.References {
+		if ref != active.Acceptance && !slices.Contains(refs, ref) {
+			refs = append(refs, "`"+ref+"`")
+		}
+	}
+	if len(refs) > 0 {
+		fmt.Fprintf(&b, "- Task references: %s\n", strings.Join(refs, ", "))
+	}
 	fmt.Fprintf(&b, "- State revision: %d", records.State.Revision)
 	if cp := records.State.Checkpoint; cp != nil && cp.TaskID == active.ID {
 		fmt.Fprintf(&b, " (checkpoint revision: %d)", cp.StateRevision)
@@ -339,6 +362,20 @@ func (w *Workspace) discoverContextCandidates(active *Task, comp Comparison) ([]
 		data, err := w.readContextTextFile(rel)
 		if err != nil {
 			return false
+		}
+		// Fast pre-filter for Tier 3: skip regex line scanning when no objective word appears anywhere in the file.
+		if tier == 3 && len(objectiveWords) > 0 {
+			lower := strings.ToLower(string(data))
+			hasAny := false
+			for _, w := range objectiveWords {
+				if strings.Contains(lower, w) {
+					hasAny = true
+					break
+				}
+			}
+			if !hasAny {
+				return false
+			}
 		}
 		rawLines := splitLines(string(data))
 		cleanLines, redacted := filterSensitiveLines(rawLines)

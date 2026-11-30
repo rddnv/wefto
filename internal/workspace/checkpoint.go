@@ -286,6 +286,15 @@ func (w *Workspace) SessionSummary() (string, int, error) {
 			}
 		}
 	}
+	var refs []string
+	for _, ref := range t.References {
+		if ref != t.Acceptance && !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
+		}
+	}
+	if len(refs) > 0 {
+		fmt.Fprintf(&b, "References: %s\n", strings.Join(refs, ", "))
+	}
 	if len(records.Config.Checks) == 0 {
 		fmt.Fprintf(&b, "Check freshness: %s (no checks configured)\n", w.EvidenceStatus(t))
 	} else {
@@ -295,6 +304,21 @@ func (w *Workspace) SessionSummary() (string, int, error) {
 		fmt.Fprintf(&b, "Check %s: %s\n", e.ID, e.Outcome)
 	}
 	fmt.Fprintf(&b, "Completed: %q\nBlockers: %q\n", t.Completed, t.Blockers)
+	if entries := ParseMemoryEntries(records.Memory); len(entries) > 0 {
+		start := max(0, len(entries)-3)
+		var memBuf strings.Builder
+		for _, m := range entries[start:] {
+			line := fmt.Sprintf("- [%s] %s: %s\n", m.Classification, RedactText(m.Topic), RedactText(m.Claim))
+			if memBuf.Len()+len(line) > 600 {
+				break
+			}
+			memBuf.WriteString(line)
+		}
+		if memBuf.Len() > 0 {
+			b.WriteString("Key memory:\n")
+			b.WriteString(memBuf.String())
+		}
+	}
 	if cp := state.Checkpoint; cp != nil && cp.TaskID == t.ID {
 		for _, entry := range cp.Inventory {
 			if isDirtyEntry(entry) {

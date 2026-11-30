@@ -54,7 +54,7 @@ wefto connect --dry-run
 ```
 
 - `wefto init` creates the `.wefto/` workspace and `AGENTS.md` (preserving any existing `README.md` or `AGENTS.md`).
-- `wefto connect` automatically detects the IDEs and agents on your machine or in your repo (`claude`, `codex`, `zed`, `vscode`, `cursor`) and configures their native hooks or MCP server without touching unrelated settings.
+- `wefto connect` automatically detects the IDEs and agents on your machine or in your repo (`claude`, `codex`, `zed`, `vscode`, `cursor`, `gemini`) and configures their native hooks or MCP server without touching unrelated settings.
 
 ### 3. Just work normally
 
@@ -69,6 +69,7 @@ You don't need to run Wefto commands manually during normal coding. Talk to your
 | **Zed** | Local MCP context server for all Zed models (`.zed/settings.json`) |
 | **VS Code / Copilot** | Local MCP server (`.vscode/mcp.json`) + `.github/copilot-instructions.md` pointer |
 | **Cursor** | Local MCP server (`.cursor/mcp.json`) + `.cursor/rules/wefto.mdc` pointer |
+| **Gemini CLI** | Local MCP server (`.gemini/settings.json`) |
 | **Antigravity & others** | Works out of the box via `AGENTS.md` (or use `wefto connect generic` for custom shell hooks) |
 
 ## Useful commands

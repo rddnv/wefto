@@ -19,9 +19,9 @@ func parseConnector(o options, args []string) (options, string) {
 	if len(args) == 1 && args[0] == "--help" {
 		switch o.command {
 		case "connect":
-			o.helpText = "Usage: wefto [--workspace DIR] [--json] connect [--dry-run] [claude|codex|zed|vscode|cursor|generic]\n\nAuto-detect and configure continuity for installed IDEs/agents, or target one explicitly.\n"
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] connect [--dry-run] [claude|codex|zed|vscode|cursor|gemini|generic]\n\nAuto-detect and configure continuity for installed IDEs/agents, or target one explicitly.\n"
 		case "disconnect":
-			o.helpText = "Usage: wefto [--workspace DIR] [--json] disconnect [claude|codex|zed|vscode|cursor|generic]\n\nDisconnect all registered Wefto connectors, or remove one explicitly while preserving unrelated host settings.\n"
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] disconnect [claude|codex|zed|vscode|cursor|gemini|generic]\n\nDisconnect all registered Wefto connectors, or remove one explicitly while preserving unrelated host settings.\n"
 		default:
 			o.helpText = "Usage: wefto hook claude|codex|generic <token>\n"
 		}
@@ -48,15 +48,15 @@ func parseConnector(o options, args []string) (options, string) {
 			return o, ""
 		}
 		if len(targets) > 1 {
-			return o, "Expected at most one connector (claude, codex, zed, vscode, cursor, generic, or auto)."
+			return o, "Expected at most one connector (claude, codex, zed, vscode, cursor, gemini, generic, or auto)."
 		}
 		target := targets[0]
 		switch target {
-		case "claude", "codex", "zed", "vscode", "cursor", "generic", "auto":
+		case "claude", "codex", "zed", "vscode", "cursor", "gemini", "generic", "auto":
 			o.agent = target
 			return o, ""
 		default:
-			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, generic, or auto)."
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, gemini, generic, or auto)."
 		}
 	case "disconnect":
 		if len(args) == 0 {
@@ -64,15 +64,15 @@ func parseConnector(o options, args []string) (options, string) {
 			return o, ""
 		}
 		if len(args) != 1 {
-			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, or generic)."
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, gemini, or generic)."
 		}
 		target := args[0]
 		switch target {
-		case "claude", "codex", "zed", "vscode", "cursor", "generic":
+		case "claude", "codex", "zed", "vscode", "cursor", "gemini", "generic":
 			o.agent = target
 			return o, ""
 		default:
-			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, or generic)."
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, gemini, or generic)."
 		}
 	default:
 		if len(args) != 2 {
@@ -144,6 +144,9 @@ func detectAutoConnectors(root string) []string {
 	}
 	if exists(".cursor") || func() bool { _, err := exec.LookPath("cursor"); return err == nil }() || macApp("Cursor.app") {
 		detected = append(detected, "cursor")
+	}
+	if exists(".gemini") || func() bool { _, err := exec.LookPath("gemini"); return err == nil }() {
+		detected = append(detected, "gemini")
 	}
 	return detected
 }
@@ -254,7 +257,7 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			}
 			var out strings.Builder
 			if len(summaries) == 0 {
-				fmt.Fprintln(&out, "Dry run: no Claude Code, Codex, Zed, VS Code, or Cursor installation detected.")
+				fmt.Fprintln(&out, "Dry run: no Claude Code, Codex, Zed, VS Code, Cursor, or Gemini CLI installation detected.")
 			} else {
 				fmt.Fprintf(&out, "Dry run: would connect %s.\n", strings.Join(summaries, "; "))
 			}
@@ -287,7 +290,7 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			fmt.Fprintf(&out, "Connected %s.\n", agent)
 		}
 		if len(connected) == 0 && len(conflicts) == 0 {
-			fmt.Fprintln(&out, "No Claude Code, Codex, Zed, VS Code, or Cursor installation detected.")
+			fmt.Fprintln(&out, "No Claude Code, Codex, Zed, VS Code, Cursor, or Gemini CLI installation detected.")
 		}
 		fmt.Fprintln(&out, note)
 		data := map[string]any{
@@ -348,6 +351,10 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			data["compat_created"] = compatRes.Created
 			data["compat_preserved"] = compatRes.Preserved
 			msg = "Installed cursor MCP server in .cursor/mcp.json, enabled mcp in .wefto/config.yaml, and synced .cursor/rules/wefto.mdc. Run wefto doctor to check.\n"
+		case "gemini":
+			data["settings_path"] = ".gemini/settings.json"
+			data["mcp_enabled"] = true
+			msg = "Installed gemini MCP server in .gemini/settings.json and enabled mcp in .wefto/config.yaml. Run wefto doctor to check.\n"
 		case "generic":
 			cmd, _ := w.ConnectorHookCommand("generic")
 			data["hook_command"] = cmd

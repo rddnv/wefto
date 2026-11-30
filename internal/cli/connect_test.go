@@ -574,6 +574,38 @@ func TestVSCodeAndCursorConnectors(t *testing.T) {
 	if string(customCur.read(".cursor/rules/wefto.mdc")) != customRule {
 		t.Fatal("connect cursor overwrote existing custom .cursor/rules/wefto.mdc")
 	}
+
+	// 3. Gemini CLI: merges .gemini/settings.json preserving other mcpServers, enables mcp,
+	//    passes doctor, refuses edited wefto entry, and disconnects cleanly.
+	gem := connectorProject{t.TempDir(), t}
+	gem.run(0, "", "init")
+	gem.write(".gemini/settings.json", `{"theme":"Default","mcpServers":{"other":{"command":"echo"}}}`)
+	gemOut := gem.run(0, "", "--json", "connect", "gemini")
+	if !strings.Contains(gemOut, `"agent":"gemini"`) || !strings.Contains(gemOut, `"mcp_enabled":true`) {
+		t.Fatalf("connect gemini json: %s", gemOut)
+	}
+	gemAfter := string(gem.read(".gemini/settings.json"))
+	for _, want := range []string{`"theme": "Default"`, `"other"`, `"wefto"`, `"mcp"`, `"serve"`} {
+		if !strings.Contains(gemAfter, want) {
+			t.Fatalf(".gemini/settings.json missing %q:\n%s", want, gemAfter)
+		}
+	}
+	gemDoc := gem.run(0, "", "--json", "doctor")
+	if !strings.Contains(gemDoc, `"id":"connector-gemini"`) || !strings.Contains(gemDoc, `"severity":"info"`) {
+		t.Fatalf("doctor gemini check failed: %s", gemDoc)
+	}
+	editedGem := strings.Replace(gemAfter, `"serve"`, `"custom"`, 1)
+	gem.write(".gemini/settings.json", editedGem)
+	gem.run(4, "", "disconnect", "gemini")
+	if string(gem.read(".gemini/settings.json")) != editedGem {
+		t.Fatal("disconnect gemini overwrote user-edited entry")
+	}
+	gem.write(".gemini/settings.json", gemAfter)
+	gem.run(0, "", "disconnect", "gemini")
+	gemAfterDisconnect := string(gem.read(".gemini/settings.json"))
+	if !strings.Contains(gemAfterDisconnect, `"theme": "Default"`) || !strings.Contains(gemAfterDisconnect, `"other"`) || strings.Contains(gemAfterDisconnect, `"wefto"`) {
+		t.Fatalf("disconnect gemini did not remove only wefto:\n%s", gemAfterDisconnect)
+	}
 }
 
 func TestBareConnectDryRunAndBareDisconnect(t *testing.T) {
