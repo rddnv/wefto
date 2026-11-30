@@ -1,5 +1,5 @@
 # Wefto
-<img width="1092" height="363" alt="Frame 225" src="https://github.com/user-attachments/assets/1e2da01f-2432-43e5-9109-32f06634983c" />
+<img width="1092" height="171" alt="Frame 225" src="https://github.com/user-attachments/assets/95afee8e-bfde-4881-9f73-f56e3f16a89c" />
 
 **Different agents. One continuous thread.**
 
