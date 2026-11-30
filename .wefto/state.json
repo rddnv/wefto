@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 102,
+  "revision": 104,
   "active_task": "automatic-agent-handoffs",
   "tasks": [
     {
@@ -10690,7 +10690,7 @@
         "universal-connect",
         "auto-connect-default"
       ],
-      "next_action": "README updated for GitHub and pushed to origin/main.",
+      "next_action": "Verify Windows CI passes on origin/main and cut v0.1.3 release + Homebrew tap update when ready.",
       "blockers": [],
       "references": [
         "docs/contracts/continuity.md",
@@ -10705,7 +10705,7 @@
           "id": "foundation",
           "command": "ruby tools/check-foundation.rb",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:07:29Z",
+          "tested_at": "2026-11-30T15:18:45Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -10721,7 +10721,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
+              "sha256": "3b46689ba295637b71da24f13f557e495b818cca07dca52ef8c2905a133b6821"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -10796,6 +10796,14 @@
               "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
             },
             {
+              "path": "install.ps1",
+              "sha256": "76ccb56e9cfc399bea6f2b974e4ff5b9bce338bd57138bab277bcba73936520b"
+            },
+            {
+              "path": "install.sh",
+              "sha256": "c88e26af28dc8b099feb242f3e67c5e99928fd9679173fa4efb37ba774193571"
+            },
+            {
               "path": "internal/adapters/adapters.go",
               "sha256": "af0de2d131bd5569ec8fd226ec375a70f557d1efb36083c889ef5c60971a546d"
             },
@@ -10849,7 +10857,7 @@
             },
             {
               "path": "internal/cli/connect_test.go",
-              "sha256": "55580f00c27207fecc21352e324b837b7937bf1d1f8827c4c07683b5ee773b85"
+              "sha256": "f14106cb1097358295b4fc3e1eb4d5066e849a496e683f1a4b38a5dd6c99108f"
             },
             {
               "path": "internal/cli/context.go",
@@ -11148,17 +11156,17 @@
               "sha256": "e5d62b2750db5a08d5b14b3cb34d00c749de6a10ff45d94db85fe7a145c6d9b2"
             }
           ],
-          "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 226 local links.",
+          "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 219 local links.",
           "exit_code": 0,
-          "duration_ms": 2935,
-          "input_set_sha256": "8a647a156e6c7d5e58524555a829045736f1ebe6763bcddc2e0f0242388b35ca",
-          "index_sha256": "528e4bf708fbf22641919b29e3fe26d66514e23e01d5059aa9e92e701ea1c175"
+          "duration_ms": 3254,
+          "input_set_sha256": "36e5498080e2356265736f7a7da139dffc6c6ced98704daee2ee2e6e5e283822",
+          "index_sha256": "dc00fa84c3a1f021dd7cf8c1719aa0c174e878a2646c132767291b441674a87f"
         },
         {
           "id": "go-vet",
           "command": "go vet ./...",
           "outcome": "passed",
-          "tested_at": "2026-11-30T15:07:32Z",
+          "tested_at": "2026-11-30T15:18:49Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -11174,7 +11182,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
+              "sha256": "3b46689ba295637b71da24f13f557e495b818cca07dca52ef8c2905a133b6821"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -11249,6 +11257,14 @@
               "sha256": "2b1b26601c4f105916107998df9256e9e8196c3918ec9ce751893ea47de86185"
             },
             {
+              "path": "install.ps1",
+              "sha256": "76ccb56e9cfc399bea6f2b974e4ff5b9bce338bd57138bab277bcba73936520b"
+            },
+            {
+              "path": "install.sh",
+              "sha256": "c88e26af28dc8b099feb242f3e67c5e99928fd9679173fa4efb37ba774193571"
+            },
+            {
               "path": "internal/adapters/adapters.go",
               "sha256": "af0de2d131bd5569ec8fd226ec375a70f557d1efb36083c889ef5c60971a546d"
             },
@@ -11302,7 +11318,7 @@
             },
             {
               "path": "internal/cli/connect_test.go",
-              "sha256": "55580f00c27207fecc21352e324b837b7937bf1d1f8827c4c07683b5ee773b85"
+              "sha256": "f14106cb1097358295b4fc3e1eb4d5066e849a496e683f1a4b38a5dd6c99108f"
             },
             {
               "path": "internal/cli/context.go",
@@ -11603,19 +11619,19 @@
           ],
           "summary": "Check exited with status 0.",
           "exit_code": 0,
-          "duration_ms": 771,
-          "input_set_sha256": "8a647a156e6c7d5e58524555a829045736f1ebe6763bcddc2e0f0242388b35ca",
-          "index_sha256": "528e4bf708fbf22641919b29e3fe26d66514e23e01d5059aa9e92e701ea1c175"
+          "duration_ms": 489,
+          "input_set_sha256": "36e5498080e2356265736f7a7da139dffc6c6ced98704daee2ee2e6e5e283822",
+          "index_sha256": "dc00fa84c3a1f021dd7cf8c1719aa0c174e878a2646c132767291b441674a87f"
         }
       ]
     }
   ],
   "checkpoint": {
     "task_id": "automatic-agent-handoffs",
-    "state_revision": 101,
-    "captured_at": "2026-11-30T15:07:29Z",
+    "state_revision": 103,
+    "captured_at": "2026-11-30T15:18:45Z",
     "git": {
-      "head": "f0020c61e48519d55a760df29957a80765acf00a",
+      "head": "4a17cb48bcc0dbcc87feca060365ac64769098d1",
       "branch": "main"
     },
     "inventory": [
@@ -11623,8 +11639,8 @@
         "path": "README.md",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "d8da3cb1faa403e16d1dd4bf0cf7521d4ccc5559",
-        "sha256": "7805bddcc0174e541d580222913f27735fc945efaf97ba139a59e441924415d0"
+        "index_oid": "5ac309c825f06d9df4fe3e40f3d7fd66141c910e",
+        "sha256": "3b46689ba295637b71da24f13f557e495b818cca07dca52ef8c2905a133b6821"
       },
       {
         "path": "docs/contracts/cli.md",
@@ -11641,6 +11657,20 @@
         "sha256": "8c935b526876178ea5919087e83b0c64349108d55c7833830b039c3f322aca67"
       },
       {
+        "path": "install.ps1",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "76ccb56e9cfc399bea6f2b974e4ff5b9bce338bd57138bab277bcba73936520b"
+      },
+      {
+        "path": "install.sh",
+        "index_status": "?",
+        "worktree_status": "?",
+        "index_oid": null,
+        "sha256": "c88e26af28dc8b099feb242f3e67c5e99928fd9679173fa4efb37ba774193571"
+      },
+      {
         "path": "internal/cli/connect.go",
         "index_status": " ",
         "worktree_status": " ",
@@ -11650,9 +11680,9 @@
       {
         "path": "internal/cli/connect_test.go",
         "index_status": " ",
-        "worktree_status": " ",
+        "worktree_status": "M",
         "index_oid": "16e52f299d031f0412c80fe736e8abcb95baa3b7",
-        "sha256": "55580f00c27207fecc21352e324b837b7937bf1d1f8827c4c07683b5ee773b85"
+        "sha256": "f14106cb1097358295b4fc3e1eb4d5066e849a496e683f1a4b38a5dd6c99108f"
       },
       {
         "path": "internal/workspace/connectors.go",

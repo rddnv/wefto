@@ -253,7 +253,9 @@ func TestConnectorFailureCasesAndDoctor(t *testing.T) {
 	rawMissing, _ := json.Marshal(missingReg)
 	p.write(".wefto/connectors/claude.json", string(rawMissing))
 	// Update settings hook command to match missingReg so only executable existence triggers the warning.
-	rawSettings := strings.ReplaceAll(string(p.read(".claude/settings.local.json")), reg.Executable, missingReg.Executable)
+	oldExeJSON, _ := json.Marshal(reg.Executable)
+	newExeJSON, _ := json.Marshal(missingReg.Executable)
+	rawSettings := strings.ReplaceAll(string(p.read(".claude/settings.local.json")), string(oldExeJSON), string(newExeJSON))
 	p.write(".claude/settings.local.json", rawSettings)
 	docMissingExe := p.run(0, "", "--json", "doctor")
 	if !strings.Contains(docMissingExe, "missing Wefto executable") {

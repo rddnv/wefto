@@ -9,13 +9,33 @@ Everything lives in your repository (`.wefto/`). No cloud account, no chat-histo
 
 ## Quick start
 
-### 1. Install or build
+### 1. Install
 
-Download a binary from [GitHub Releases](https://github.com/rddnv/wefto/releases), or build locally with Go 1.24.3+:
+**Homebrew (macOS & Linux):**
 
 ```sh
-go build -o wefto ./cmd/wefto
+brew install rddnv/tap/wefto
 ```
+
+**Install script (macOS & Linux):**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/rddnv/wefto/main/install.sh | sh
+```
+
+**Install script (Windows PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/rddnv/wefto/main/install.ps1 | iex
+```
+
+**Go (1.24.3+):**
+
+```sh
+go install github.com/rddnv/wefto/cmd/wefto@latest
+```
+
+Or download a prebuilt archive from [GitHub Releases](https://github.com/rddnv/wefto/releases).
 
 ### 2. Initialize and connect your project
 
