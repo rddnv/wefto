@@ -17,33 +17,49 @@ import (
 
 func parseConnector(o options, args []string) (options, string) {
 	if len(args) == 1 && args[0] == "--help" {
-		o.helpText = "Usage: wefto " + o.command + " claude|codex\n"
+		switch o.command {
+		case "connect":
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] connect claude|codex|zed|generic|auto\n\nConfigure automatic handoffs or MCP continuity for supported IDEs/agents.\n"
+		case "disconnect":
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] disconnect claude|codex|zed|generic\n\nRemove Wefto connector entries while preserving unrelated host settings.\n"
+		default:
+			o.helpText = "Usage: wefto hook claude|codex|generic <token>\n"
+		}
 		return o, ""
 	}
 	n := 1
 	if o.command == "hook" {
 		n = 2
 	}
-	if len(args) != n || (args[0] != "claude" && args[0] != "codex") {
-		return o, "Expected a supported connector (claude or codex)."
+	if len(args) != n {
+		return o, "Expected a supported connector (claude, codex, zed, generic, or auto)."
 	}
-	o.agent = args[0]
+	target := args[0]
+	switch o.command {
+	case "connect":
+		if target != "claude" && target != "codex" && target != "zed" && target != "generic" && target != "auto" {
+			return o, "Expected a supported connector (claude, codex, zed, generic, or auto)."
+		}
+	case "disconnect":
+		if target != "claude" && target != "codex" && target != "zed" && target != "generic" {
+			return o, "Expected a supported connector (claude, codex, zed, or generic)."
+		}
+	case "hook":
+		if target != "claude" && target != "codex" && target != "generic" {
+			return o, "Expected a supported hook connector (claude, codex, or generic)."
+		}
+	}
+	o.agent = target
 	if n == 2 {
 		o.token = args[1]
 	}
 	return o, ""
 }
 
-func runConnection(o options) (map[string]any, string, *failure, int) {
-	w, err := discoverWorkspace(o)
-	if err != nil {
-		f, n := workspaceFailure(err)
-		return nil, "", f, n
-	}
-	defer w.Close()
+func resolveConnectorExecutable() (string, error) {
 	exe, err := os.Executable()
 	if err != nil {
-		return nil, "", &failure{"operational_error", "Cannot resolve Wefto executable."}, 1
+		return "", err
 	}
 	// Prefer a stable installation symlink when it points to this binary.
 	if candidate, e := exec.LookPath("wefto"); e == nil && filepath.IsAbs(candidate) {
@@ -53,9 +69,88 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			exe = candidate
 		}
 	}
-	// Refuse
-	// expansion characters on Windows where hooks may use cmd or PowerShell.
-	if o.command == "connect" && o.agent == "codex" && runtime.GOOS == "windows" && strings.ContainsAny(exe, "$%!\"`\r\n") {
+	return exe, nil
+}
+
+func detectAutoConnectors(root string) []string {
+	var detected []string
+	exists := func(rel string) bool {
+		_, err := os.Stat(filepath.Join(root, rel))
+		return err == nil
+	}
+	if _, err := exec.LookPath("claude"); err == nil || exists(".claude") {
+		detected = append(detected, "claude")
+	}
+	if _, err := exec.LookPath("codex"); err == nil || exists(".codex") {
+		detected = append(detected, "codex")
+	}
+	hasZed := exists(".zed")
+	if !hasZed {
+		if _, err := exec.LookPath("zed"); err == nil {
+			hasZed = true
+		} else if runtime.GOOS == "darwin" {
+			if _, err := os.Stat("/Applications/Zed.app"); err == nil {
+				hasZed = true
+			}
+		}
+	}
+	if hasZed {
+		detected = append(detected, "zed")
+	}
+	return detected
+}
+
+func runConnection(o options) (map[string]any, string, *failure, int) {
+	w, err := discoverWorkspace(o)
+	if err != nil {
+		f, n := workspaceFailure(err)
+		return nil, "", f, n
+	}
+	defer w.Close()
+	exe, err := resolveConnectorExecutable()
+	if err != nil {
+		return nil, "", &failure{"operational_error", "Cannot resolve Wefto executable."}, 1
+	}
+
+	if o.command == "connect" && o.agent == "auto" {
+		detected := detectAutoConnectors(w.Path())
+		connected := []string{}
+		conflicts := []string{}
+		var out strings.Builder
+		for _, agent := range detected {
+			if agent == "codex" && runtime.GOOS == "windows" && strings.ContainsAny(exe, "$%!\"`\r\n") {
+				conflicts = append(conflicts, agent)
+				fmt.Fprintf(&out, "Skipped %s: installation path contains Windows shell expansion characters.\n", agent)
+				continue
+			}
+			if err := w.ConfigureConnector(agent, exe, true); err != nil {
+				conflicts = append(conflicts, agent)
+				fmt.Fprintf(&out, "Conflict connecting %s: %v\n", agent, err)
+				continue
+			}
+			connected = append(connected, agent)
+			fmt.Fprintf(&out, "Connected %s.\n", agent)
+		}
+		note := "AGENTS.md already covers Antigravity and all file-reading agents; use wefto connect generic for any custom shell-hook agent."
+		if len(connected) == 0 && len(conflicts) == 0 {
+			fmt.Fprintln(&out, "No Claude Code, Codex, or Zed installation detected.")
+		}
+		fmt.Fprintln(&out, note)
+		data := map[string]any{
+			"mode":      "auto",
+			"detected":  detected,
+			"connected": connected,
+			"conflicts": conflicts,
+			"note":      note,
+		}
+		if len(conflicts) > 0 {
+			return data, out.String(), &failure{"conflict", "One or more detected connectors conflicted with existing settings."}, 4
+		}
+		return data, out.String(), nil, 0
+	}
+
+	// Refuse expansion characters on Windows where shell hooks may use cmd or PowerShell.
+	if o.command == "connect" && (o.agent == "codex" || o.agent == "generic") && runtime.GOOS == "windows" && strings.ContainsAny(exe, "$%!\"`\r\n") {
 		return nil, "", &failure{"operational_error", "Use an installation path without shell expansion characters."}, 1
 	}
 	enable := o.command == "connect"
@@ -63,11 +158,24 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 		f, n := workspaceFailure(err)
 		return nil, "", f, n
 	}
+
+	data := map[string]any{"agent": o.agent, "installed": enable}
 	msg := "Disconnected " + o.agent + ".\n"
 	if enable {
-		msg = "Installed " + o.agent + " handoffs. Open the agent normally and review its project hooks in /hooks. Run wefto doctor to check.\n"
+		switch o.agent {
+		case "zed":
+			data["settings_path"] = ".zed/settings.json"
+			data["mcp_enabled"] = true
+			msg = "Installed zed MCP context server in .zed/settings.json and enabled mcp in .wefto/config.yaml. All models in Zed can now use wefto_status, wefto_resume, wefto_context_export, and wefto_skills_list. Run wefto doctor to check.\n"
+		case "generic":
+			cmd, _ := w.ConnectorHookCommand("generic")
+			data["hook_command"] = cmd
+			msg = fmt.Sprintf("Installed generic hook connector. Configure your agent's SessionStart, PostToolUse, and Stop hooks to pipe JSON events into:\n  %s\nRun wefto doctor to check.\n", cmd)
+		default:
+			msg = "Installed " + o.agent + " handoffs. Open the agent normally and review its project hooks in /hooks. Run wefto doctor to check.\n"
+		}
 	}
-	return map[string]any{"agent": o.agent, "installed": enable}, msg, nil, 0
+	return data, msg, nil, 0
 }
 
 func promptConnect(o options, in io.Reader, out io.Writer) {
@@ -93,15 +201,15 @@ func promptConnect(o options, in io.Reader, out io.Writer) {
 	}
 	defer w.Close()
 	var agents []string
-	for _, a := range []string{"claude", "codex"} {
-		if _, err := exec.LookPath(a); err == nil && !w.ConnectorRegistered(a) {
+	for _, a := range detectAutoConnectors(w.Path()) {
+		if !w.ConnectorRegistered(a) {
 			agents = append(agents, a)
 		}
 	}
 	if len(agents) == 0 {
 		return
 	}
-	fmt.Fprintf(out, "Enable project hooks for %s? Each agent will receive a saved task summary and record file changes. [y/N] ", strings.Join(agents, ", "))
+	fmt.Fprintf(out, "Enable Wefto continuity connectors for %s? [y/N] ", strings.Join(agents, ", "))
 	line, _ := bufio.NewReader(in).ReadString('\n')
 	if !strings.EqualFold(strings.TrimSpace(line), "y") && !strings.EqualFold(strings.TrimSpace(line), "yes") {
 		return
@@ -148,10 +256,17 @@ func runHook(o options, in io.Reader, out, diag io.Writer) int {
 	}
 	if e.Name != "SessionStart" {
 		if e.Name == "PostToolUse" {
-			switch e.Tool {
-			case "apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit":
-			default:
-				return 0
+			if o.agent == "generic" {
+				switch e.Tool {
+				case "Read", "read_file", "Glob", "Grep", "LS", "list_dir", "view_file":
+					return 0
+				}
+			} else {
+				switch e.Tool {
+				case "apply_patch", "Edit", "Write", "MultiEdit", "NotebookEdit":
+				default:
+					return 0
+				}
 			}
 		}
 		if err = w.AutoCheckpoint(e.Name == "Stop"); err != nil {

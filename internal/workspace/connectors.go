@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -12,10 +13,19 @@ import (
 	"reflect"
 	"regexp"
 	"runtime"
+	"slices"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 )
 
-var connectorPaths = map[string]string{"claude": ".claude/settings.local.json", "codex": ".codex/hooks.json"}
+var connectorPaths = map[string]string{
+	"claude":  ".claude/settings.local.json",
+	"codex":   ".codex/hooks.json",
+	"zed":     ".zed/settings.json",
+	"generic": "",
+}
+var supportedConnectors = []string{"claude", "codex", "zed", "generic"}
 var hookToken = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 type registration struct {
@@ -58,6 +68,21 @@ func (w *Workspace) writeRegistration(agent string, r registration, s Stamp) err
 	return w.replace(Change{Path: p, Before: s, After: raw}, newFileMode(), nil)
 }
 
+func quoteHookCommand(exe, agent, token string) string {
+	quoted := `'` + strings.ReplaceAll(exe, `'`, `'"'"'`) + `'`
+	if runtime.GOOS == "windows" {
+		quoted = `"` + exe + `"`
+	}
+	return quoted + " hook " + agent + " " + token
+}
+
+func zedContextServer(exe string) map[string]any {
+	return map[string]any{
+		"command": exe,
+		"args":    []any{"mcp", "serve"},
+	}
+}
+
 func hostGroups(agent string, r registration) map[string]any {
 	matcher := "Edit|Write|MultiEdit|NotebookEdit"
 	if agent == "codex" {
@@ -70,11 +95,7 @@ func hostGroups(agent string, r registration) map[string]any {
 			handler["command"] = r.Executable
 			handler["args"] = []any{"hook", agent, r.Token}
 		} else {
-			exe := `'` + strings.ReplaceAll(r.Executable, `'`, `'"'"'`) + `'`
-			if runtime.GOOS == "windows" {
-				exe = "\"" + r.Executable + "\""
-			}
-			handler["command"] = exe + " hook " + agent + " " + r.Token
+			handler["command"] = quoteHookCommand(r.Executable, agent, r.Token)
 		}
 		group := map[string]any{"hooks": []any{handler}}
 		if event == "PostToolUse" {
@@ -104,7 +125,8 @@ func (w *Workspace) settings(agent string) (map[string]any, Stamp, error) {
 	return obj, s, nil
 }
 
-// ConfigureConnector merges only the registration's exact event groups.
+// ConfigureConnector merges only the registration's exact event groups or
+// context_servers entry (for zed), or manages a standalone token (for generic).
 func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) error {
 	p, ok := connectorPaths[agent]
 	if !ok || !filepath.IsAbs(executable) {
@@ -119,10 +141,6 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 		return err
 	}
 	_, manifestStamp, err := w.writeManifest()
-	if err != nil {
-		return err
-	}
-	obj, s, err := w.settings(agent)
 	if err != nil {
 		return err
 	}
@@ -147,6 +165,76 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 			return err
 		}
 		r = registration{Token: hex.EncodeToString(nonce[:]), Executable: executable, Directory: directory}
+	}
+
+	switch agent {
+	case "generic":
+		if !enable {
+			return w.writeRegistration(agent, registration{}, rs)
+		}
+		if fresh {
+			return w.writeRegistration(agent, r, rs)
+		}
+		return nil
+
+	case "zed":
+		obj, s, err := w.settings(agent)
+		if err != nil {
+			return err
+		}
+		servers := map[string]any{}
+		if v, exists := obj["context_servers"]; exists {
+			servers, ok = v.(map[string]any)
+			if !ok {
+				return ErrInvalid
+			}
+		}
+		expected := zedContextServer(r.Executable)
+		changed := false
+		if existing, exists := servers["wefto"]; exists {
+			if !reflect.DeepEqual(existing, expected) {
+				return fmt.Errorf("%w: zed context_servers.wefto entry was edited", ErrConflict)
+			}
+			if !enable {
+				delete(servers, "wefto")
+				changed = true
+			}
+		} else if enable {
+			servers["wefto"] = expected
+			changed = true
+		}
+		if changed {
+			if len(servers) > 0 {
+				obj["context_servers"] = servers
+			} else {
+				delete(obj, "context_servers")
+			}
+			raw, err := json.MarshalIndent(obj, "", "  ")
+			if err != nil {
+				return err
+			}
+			if err = w.ensureSafeParentDir(p); err != nil {
+				return err
+			}
+			if err = w.replace(Change{Path: p, Before: s, After: append(raw, '\n')}, newFileMode(), w.manifestGuard(manifestStamp)); err != nil {
+				return err
+			}
+		}
+		if enable {
+			if err := w.enableConfigIntegrationLocked("mcp", manifestStamp); err != nil {
+				return err
+			}
+			if fresh {
+				return w.writeRegistration(agent, r, rs)
+			}
+			return nil
+		}
+		return w.writeRegistration(agent, registration{}, rs)
+	}
+
+	obj, s, err := w.settings(agent)
+	if err != nil {
+		return err
 	}
 	hooks := map[string]any{}
 	if v, exists := obj["hooks"]; exists {
@@ -215,6 +303,58 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 	return nil
 }
 
+func (w *Workspace) enableConfigIntegrationLocked(id string, manifestStamp Stamp) error {
+	raw, stamp, err := w.inspect(ConfigPath)
+	if err != nil {
+		return err
+	}
+	cfg, err := parseConfig(raw, true)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(cfg.Integrations, id) {
+		return nil
+	}
+	cfg.Integrations = append(cfg.Integrations, id)
+	var buf bytes.Buffer
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	yamlOut := map[string]any{
+		"schema_version":       cfg.Version,
+		"context_budget_bytes": cfg.BudgetBytes,
+		"stack_overrides":      cfg.Overrides,
+		"checks":               cfg.Checks,
+		"integrations":         cfg.Integrations,
+	}
+	if err := enc.Encode(yamlOut); err != nil {
+		return err
+	}
+	if err := enc.Close(); err != nil {
+		return err
+	}
+	next := buf.Bytes()
+	if _, err := parseConfig(next, true); err != nil {
+		return err
+	}
+	return w.replace(Change{Path: ConfigPath, Before: stamp, After: next}, newFileMode(), w.manifestGuard(manifestStamp))
+}
+
+// ConnectorHookCommand returns the shell-quoted hook command for a registered
+// hook-based connector (claude, codex, or generic).
+func (w *Workspace) ConnectorHookCommand(agent string) (string, error) {
+	if _, ok := connectorPaths[agent]; !ok || agent == "zed" {
+		return "", ErrArgument
+	}
+	r, _, err := w.registration(agent)
+	if err != nil {
+		return "", err
+	}
+	if r.Token == "" {
+		return "", ErrNotFound
+	}
+	return quoteHookCommand(r.Executable, agent, r.Token), nil
+}
+
 func (w *Workspace) CheckConnector(agent, token string, observedStartup bool) error {
 	if _, ok := connectorPaths[agent]; !ok {
 		return ErrArgument
@@ -255,29 +395,57 @@ func (w *Workspace) ConnectorRegistered(agent string) bool {
 
 func (w *Workspace) connectorDiagnostics() []DoctorFinding {
 	var findings []DoctorFinding
-	for _, agent := range []string{"claude", "codex"} {
+	var cfg Config
+	cfgLoaded := false
+	if rawCfg, err := w.ReadFile(ConfigPath); err == nil {
+		if parsed, err := ParseConfig(rawCfg); err == nil {
+			cfg = parsed
+			cfgLoaded = true
+		}
+	}
+	for _, agent := range supportedConnectors {
 		r, _, err := w.registration(agent)
 		if err == nil && r.Token == "" {
 			continue
 		}
 		msg := "Installed. Waiting for a trusted session to start."
 		severity := "info"
-		if r.Observed {
+		if agent == "zed" {
+			msg = "Installed in .zed/settings.json (MCP context server enabled for all Zed models)."
+		} else if r.Observed {
 			msg = "A session startup has delivered a handoff."
 		}
-		obj, _, configErr := w.settings(agent)
-		hooks, _ := obj["hooks"].(map[string]any)
-		for event, group := range hostGroups(agent, r) {
-			list, _ := hooks[event].([]any)
-			found := false
-			for _, item := range list {
-				if reflect.DeepEqual(item, group) {
-					found = true
-					break
+		var configErr error
+		switch agent {
+		case "generic":
+		case "zed":
+			obj, _, sErr := w.settings(agent)
+			configErr = sErr
+			if configErr == nil {
+				servers, _ := obj["context_servers"].(map[string]any)
+				if !reflect.DeepEqual(servers["wefto"], zedContextServer(r.Executable)) {
+					configErr = ErrConflict
 				}
 			}
-			if !found {
+			if configErr == nil && (!cfgLoaded || !slices.Contains(cfg.Integrations, "mcp")) {
 				configErr = ErrConflict
+			}
+		default:
+			obj, _, sErr := w.settings(agent)
+			configErr = sErr
+			hooks, _ := obj["hooks"].(map[string]any)
+			for event, group := range hostGroups(agent, r) {
+				list, _ := hooks[event].([]any)
+				found := false
+				for _, item := range list {
+					if reflect.DeepEqual(item, group) {
+						found = true
+						break
+					}
+				}
+				if !found {
+					configErr = ErrConflict
+				}
 			}
 		}
 		directory, dirErr := w.DirectoryID()

@@ -395,6 +395,81 @@ func testConnectedHandoffExecutableCLI(t *testing.T, bin string) {
 	}
 }
 
+func TestZedGenericAndAutoConnectors(t *testing.T) {
+	// 1. Zed connector: merges .zed/settings.json preserving existing keys, enables mcp in config.yaml,
+	//    validates via doctor, refuses edited wefto entry on disconnect, and disconnects cleanly.
+	p := connectorProject{t.TempDir(), t}
+	p.run(0, "", "init")
+	p.write(".zed/settings.json", `{"theme":"One Dark","context_servers":{"other":{"command":"echo"}}}`)
+	zedOut := p.run(0, "", "--json", "connect", "zed")
+	if !strings.Contains(zedOut, `"agent":"zed"`) || !strings.Contains(zedOut, `"mcp_enabled":true`) {
+		t.Fatalf("connect zed json: %s", zedOut)
+	}
+	settingsAfter := string(p.read(".zed/settings.json"))
+	if !strings.Contains(settingsAfter, `"theme": "One Dark"`) || !strings.Contains(settingsAfter, `"other"`) || !strings.Contains(settingsAfter, `"mcp"`) || !strings.Contains(settingsAfter, `"serve"`) {
+		t.Fatalf("zed settings missing merged fields:\n%s", settingsAfter)
+	}
+	cfgAfter := string(p.read(workspace.ConfigPath))
+	if !strings.Contains(cfgAfter, "mcp") {
+		t.Fatalf("connect zed did not enable mcp in config.yaml:\n%s", cfgAfter)
+	}
+	docZed := p.run(0, "", "--json", "doctor")
+	if !strings.Contains(docZed, `"id":"connector-zed"`) || !strings.Contains(docZed, `"severity":"info"`) {
+		t.Fatalf("doctor zed healthy check failed: %s", docZed)
+	}
+	// Editing context_servers.wefto -> disconnect refuses with exit 4 and preserves user edit.
+	editedZed := strings.Replace(settingsAfter, `"serve"`, `"custom"`, 1)
+	p.write(".zed/settings.json", editedZed)
+	p.run(4, "", "disconnect", "zed")
+	if string(p.read(".zed/settings.json")) != editedZed {
+		t.Fatal("disconnect zed overwrote user-edited entry")
+	}
+	p.write(".zed/settings.json", settingsAfter)
+	p.run(0, "", "disconnect", "zed")
+	afterDisconnect := string(p.read(".zed/settings.json"))
+	if !strings.Contains(afterDisconnect, `"theme": "One Dark"`) || !strings.Contains(afterDisconnect, `"other"`) || strings.Contains(afterDisconnect, `"wefto"`) {
+		t.Fatalf("disconnect zed did not cleanly remove only wefto:\n%s", afterDisconnect)
+	}
+
+	// 2. Generic connector: issues token + hook_command, accepts custom edit tools, ignores read-only tools,
+	//    delivers SessionStart handoff, and revokes token on disconnect.
+	genOut := p.run(0, "", "--json", "connect", "generic")
+	if !strings.Contains(genOut, `"agent":"generic"`) || !strings.Contains(genOut, `"hook_command"`) || !strings.Contains(genOut, " hook generic ") {
+		t.Fatalf("connect generic json: %s", genOut)
+	}
+	p.run(0, "", "task", "start", "--id", "gen-task", "--objective", "Universal hook test", "--criteria", "Generic hooks work for any tool", "--ref", "README.md")
+	revStart := p.state().Revision
+	// Read-only tool is ignored.
+	p.event("generic", "PostToolUse", "read_file", 0)
+	if p.state().Revision != revStart {
+		t.Fatal("generic hook unexpectedly checkpointed on read_file")
+	}
+	// Custom edit tool triggers AutoCheckpoint.
+	p.write("README.md", "edited via custom agent\n")
+	p.event("generic", "PostToolUse", "write_file", 0)
+	if p.state().Revision == revStart {
+		t.Fatal("generic hook did not checkpoint on custom write_file tool")
+	}
+	summary := p.summary("generic")
+	if !strings.Contains(summary, "Universal hook test") {
+		t.Fatalf("generic SessionStart summary missing objective: %s", summary)
+	}
+	p.run(0, "", "disconnect", "generic")
+	p.event("generic", "Stop", "", 1)
+
+	// 3. Auto connector: detects .zed and .codex in workspace and connects both idempotently.
+	autoProj := connectorProject{t.TempDir(), t}
+	autoProj.run(0, "", "init")
+	autoProj.write(".zed/settings.json", `{}`)
+	autoProj.write(".codex/hooks.json", `{}`)
+	autoOut := autoProj.run(0, "", "--json", "connect", "auto")
+	if !strings.Contains(autoOut, `"mode":"auto"`) || !strings.Contains(autoOut, `"zed"`) || !strings.Contains(autoOut, `"codex"`) {
+		t.Fatalf("connect auto output mismatch: %s", autoOut)
+	}
+	// Idempotent rerun succeeds with exit 0.
+	autoProj.run(0, "", "--json", "connect", "auto")
+}
+
 func errorsAs(err error, target **exec.ExitError) bool {
 	if ee, ok := err.(*exec.ExitError); ok {
 		*target = ee

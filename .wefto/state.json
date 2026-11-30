@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": 94,
+  "revision": 97,
   "active_task": "automatic-agent-handoffs",
   "tasks": [
     {
@@ -10686,9 +10686,10 @@
       "status": "in_progress",
       "completed": [
         "connectors",
-        "handoff-verification"
+        "handoff-verification",
+        "universal-connect"
       ],
-      "next_action": "Run live Claude Code and Codex sessions when both CLIs are installed and authorized (or finish task and push main for native CI).",
+      "next_action": "Test live Zed + Antigravity + Codex/Claude handoffs or push main for native CI verification.",
       "blockers": [],
       "references": [
         "docs/contracts/continuity.md"
@@ -10698,7 +10699,7 @@
           "id": "foundation",
           "command": "ruby tools/check-foundation.rb",
           "outcome": "passed",
-          "tested_at": "2026-11-30T13:39:39Z",
+          "tested_at": "2026-11-30T14:43:28Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -10714,7 +10715,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+              "sha256": "a5298670cc4312ea95e628455ddcd317c2d2db2444e45d92d12c766ef7d18893"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -10742,7 +10743,7 @@
             },
             {
               "path": "docs/contracts/cli.md",
-              "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+              "sha256": "7dda79f6b61bb665f6ad49de05221d574d51abd0d04cff58aac9dbabf6323a5a"
             },
             {
               "path": "docs/contracts/continuity.md",
@@ -10822,7 +10823,7 @@
             },
             {
               "path": "internal/cli/cli.go",
-              "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
+              "sha256": "3deaea9bd918527e41a629f5c9844d5e191e4ca3cdac06c7f644ebbe0aef9502"
             },
             {
               "path": "internal/cli/cli_test.go",
@@ -10838,11 +10839,11 @@
             },
             {
               "path": "internal/cli/connect.go",
-              "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+              "sha256": "4dfe774b5860edba0a983677b15cac5d2a7c9ae0dbf99d17dab3f0aedd371bda"
             },
             {
               "path": "internal/cli/connect_test.go",
-              "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
+              "sha256": "f34050100e819a81611af86d6b3d72b366f5678ac5b104c179f142fc58a69b98"
             },
             {
               "path": "internal/cli/context.go",
@@ -10990,7 +10991,7 @@
             },
             {
               "path": "internal/workspace/connectors.go",
-              "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
+              "sha256": "29b3d5d639a913256a24f20ae87c9b6dda3fb2ace31c906c6d790e2fec72a5cc"
             },
             {
               "path": "internal/workspace/consolidation.go",
@@ -11139,15 +11140,15 @@
           ],
           "summary": "Validated 3 structured files, 14 requirement IDs, 20 principles, 24 batch specifications and 226 local links.",
           "exit_code": 0,
-          "duration_ms": 3469,
+          "duration_ms": 3362,
           "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
-          "index_sha256": "672ac1428f51fbae48ae5ec012e657f1508ceb35052e4e51d89b557bb51c4f62"
+          "index_sha256": "6f2e843b2ba8425db136eb8b7ae6f58054477ad92677eb5b0ab87960315f5f37"
         },
         {
           "id": "go-vet",
           "command": "go vet ./...",
           "outcome": "passed",
-          "tested_at": "2026-11-30T13:39:43Z",
+          "tested_at": "2026-11-30T14:43:32Z",
           "inputs": [
             {
               "path": ".wefto/config.yaml",
@@ -11163,7 +11164,7 @@
             },
             {
               "path": "README.md",
-              "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+              "sha256": "a5298670cc4312ea95e628455ddcd317c2d2db2444e45d92d12c766ef7d18893"
             },
             {
               "path": "cmd/wefto/main.go",
@@ -11191,7 +11192,7 @@
             },
             {
               "path": "docs/contracts/cli.md",
-              "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+              "sha256": "7dda79f6b61bb665f6ad49de05221d574d51abd0d04cff58aac9dbabf6323a5a"
             },
             {
               "path": "docs/contracts/continuity.md",
@@ -11271,7 +11272,7 @@
             },
             {
               "path": "internal/cli/cli.go",
-              "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
+              "sha256": "3deaea9bd918527e41a629f5c9844d5e191e4ca3cdac06c7f644ebbe0aef9502"
             },
             {
               "path": "internal/cli/cli_test.go",
@@ -11287,11 +11288,11 @@
             },
             {
               "path": "internal/cli/connect.go",
-              "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+              "sha256": "4dfe774b5860edba0a983677b15cac5d2a7c9ae0dbf99d17dab3f0aedd371bda"
             },
             {
               "path": "internal/cli/connect_test.go",
-              "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
+              "sha256": "f34050100e819a81611af86d6b3d72b366f5678ac5b104c179f142fc58a69b98"
             },
             {
               "path": "internal/cli/context.go",
@@ -11439,7 +11440,7 @@
             },
             {
               "path": "internal/workspace/connectors.go",
-              "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
+              "sha256": "29b3d5d639a913256a24f20ae87c9b6dda3fb2ace31c906c6d790e2fec72a5cc"
             },
             {
               "path": "internal/workspace/consolidation.go",
@@ -11588,19 +11589,19 @@
           ],
           "summary": "Check exited with status 0.",
           "exit_code": 0,
-          "duration_ms": 494,
+          "duration_ms": 3150,
           "input_set_sha256": "5fd7d8840b6b686f9d01dc588f69dc4f81190c967298af1a3dbace329eba5fdb",
-          "index_sha256": "672ac1428f51fbae48ae5ec012e657f1508ceb35052e4e51d89b557bb51c4f62"
+          "index_sha256": "6f2e843b2ba8425db136eb8b7ae6f58054477ad92677eb5b0ab87960315f5f37"
         }
       ]
     }
   ],
   "checkpoint": {
     "task_id": "automatic-agent-handoffs",
-    "state_revision": 92,
-    "captured_at": "2026-11-30T13:39:39Z",
+    "state_revision": 95,
+    "captured_at": "2026-11-30T14:43:28Z",
     "git": {
-      "head": "42f794d821eb9de0d7a70b811fca71018a9ff4f9",
+      "head": "05c8bf8d061c19362d1d46dfc07492220c200c60",
       "branch": "main"
     },
     "inventory": [
@@ -11608,15 +11609,15 @@
         "path": "README.md",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "9de7bf086644ea1d5d7045c607d37b9568235948",
-        "sha256": "f4ee5583a070d550ca65929d2b943090fc5110736c1db36e51b58b9e15e9c082"
+        "index_oid": "7d679c824b7a13a9969a12131cd824fc8da6c4f7",
+        "sha256": "a5298670cc4312ea95e628455ddcd317c2d2db2444e45d92d12c766ef7d18893"
       },
       {
         "path": "docs/contracts/cli.md",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "74cfbd92e4f2eff978b6d7fb1e6c45e50e92087a",
-        "sha256": "ef05a6bfe0240d6b65c5ed144f897c93416a7901347a0673cb26e2168cffd3e4"
+        "index_oid": "78f2e12874b2398844ea42cf3f4982889d02f7a0",
+        "sha256": "7dda79f6b61bb665f6ad49de05221d574d51abd0d04cff58aac9dbabf6323a5a"
       },
       {
         "path": "docs/contracts/continuity.md",
@@ -11629,78 +11630,29 @@
         "path": "internal/cli/cli.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "5c97635d72662c939f8a6ecf5fef6926303044cb",
-        "sha256": "d54e23c23e06bf05b5b4a5092882500156fa0d3f19a5c405da1b3b61b38c7815"
-      },
-      {
-        "path": "internal/cli/cli_test.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "7fc8d95e09d3540b96b779d41e32c1b7a3960320",
-        "sha256": "cee8ed475f17fdd0bf03bc687223787d73e2c1866cdddac47b1c97e902ec8254"
+        "index_oid": "438b8a946392605f046104e1fa823f760846e5a8",
+        "sha256": "3deaea9bd918527e41a629f5c9844d5e191e4ca3cdac06c7f644ebbe0aef9502"
       },
       {
         "path": "internal/cli/connect.go",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "54591be7cf2652dcc637a53128856725c6f382483e5ecae30e704ab860ce98e0"
+        "index_status": " ",
+        "worktree_status": "M",
+        "index_oid": "6a572d38f22265407071f699491f82f0f865ac31",
+        "sha256": "4dfe774b5860edba0a983677b15cac5d2a7c9ae0dbf99d17dab3f0aedd371bda"
       },
       {
         "path": "internal/cli/connect_test.go",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "1efe86d117abdaa1a4ab2f53d2785fed122fb348ec4adca136fc972b5e8dcf26"
-      },
-      {
-        "path": "internal/cli/task.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "71329cf8dc3c4a4a804c9c7b6b5affa44b4b5e1b",
-        "sha256": "1512ff06425b765adb4111a628a8edaca75427ebdf10c4cf3fa3f6602e22abc6"
-      },
-      {
-        "path": "internal/workspace/checkpoint.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "1de1405a8480fe99090ccb6e2af148d16d087f40",
-        "sha256": "fa74d62536159eae63e27ec91bfc258b7c9d3a2abb54688aeafbb3a0a3e74209"
+        "index_oid": "be7de280daf2ca6d287ab3952fb762b43f4a5e9e",
+        "sha256": "f34050100e819a81611af86d6b3d72b366f5678ac5b104c179f142fc58a69b98"
       },
       {
         "path": "internal/workspace/connectors.go",
-        "index_status": "?",
-        "worktree_status": "?",
-        "index_oid": null,
-        "sha256": "88e5dfcd95596a4c3dcfdda2d78644279fb275305da0e657100a2aa94e9ac2f7"
-      },
-      {
-        "path": "internal/workspace/inventory.go",
         "index_status": " ",
         "worktree_status": "M",
-        "index_oid": "cbcf17183980da40fa009d8b446d501606dd4629",
-        "sha256": "94737ba459d47d3675dc4d145b64dc86747d6e22783e6c16fe13d99f9787e4da"
-      },
-      {
-        "path": "internal/workspace/schema.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "a83032bb1aa96256386189e9360482aa75f55cc9",
-        "sha256": "3244608488696a1060b1966f737ea69ae90e75433e27f8e689db2af81c2b6434"
-      },
-      {
-        "path": "internal/workspace/task.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "c79127a87507f1fe45f82f5ab6c9431a5c1bd4f8",
-        "sha256": "b46eb2646d6ccf08befc04774b4930ee0bb7dd817323d4f155496d347a1f9b61"
-      },
-      {
-        "path": "internal/workspace/verify.go",
-        "index_status": " ",
-        "worktree_status": "M",
-        "index_oid": "1e91ddd0c0d94c16f7b33f5090692de7724f09e0",
-        "sha256": "ae7e5a903e28a732d5b1b94f9ebabf8edbf581631fb5621a406a3e169c646d9b"
+        "index_oid": "47ed899151d931c0cb86c6ddfdc9d5767a1e593d",
+        "sha256": "29b3d5d639a913256a24f20ae87c9b6dda3fb2ace31c906c6d790e2fec72a5cc"
       }
     ],
     "limitations": []
