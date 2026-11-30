@@ -470,6 +470,216 @@ func TestZedGenericAndAutoConnectors(t *testing.T) {
 	autoProj.run(0, "", "--json", "connect", "auto")
 }
 
+func TestVSCodeAndCursorConnectors(t *testing.T) {
+	// 1. VS Code: merges .vscode/mcp.json preserving other servers, enables mcp,
+	//    creates .github/copilot-instructions.md, passes doctor, refuses edited wefto entry, disconnects cleanly.
+	p := connectorProject{t.TempDir(), t}
+	p.run(0, "", "init")
+	p.write(".vscode/mcp.json", `{"servers":{"other":{"type":"stdio","command":"echo"}}}`)
+	out := p.run(0, "", "--json", "connect", "vscode")
+	if !strings.Contains(out, `"agent":"vscode"`) || !strings.Contains(out, `"mcp_enabled":true`) || !strings.Contains(out, `.github/copilot-instructions.md`) {
+		t.Fatalf("connect vscode json: %s", out)
+	}
+	mcpAfter := string(p.read(".vscode/mcp.json"))
+	for _, want := range []string{`"other"`, `"wefto"`, `"type": "stdio"`, `"mcp"`, `"serve"`} {
+		if !strings.Contains(mcpAfter, want) {
+			t.Fatalf(".vscode/mcp.json missing %q:\n%s", want, mcpAfter)
+		}
+	}
+	// Idempotent rerun leaves .vscode/mcp.json unchanged.
+	p.run(0, "", "connect", "vscode")
+	if string(p.read(".vscode/mcp.json")) != mcpAfter {
+		t.Fatal("connect vscode changed .vscode/mcp.json on retry")
+	}
+	if !strings.Contains(string(p.read(".github/copilot-instructions.md")), "AGENTS.md") {
+		t.Fatal("connect vscode did not create .github/copilot-instructions.md pointer")
+	}
+	if !strings.Contains(string(p.read(workspace.ConfigPath)), "mcp") {
+		t.Fatal("connect vscode did not enable mcp in config.yaml")
+	}
+	doc := p.run(0, "", "--json", "doctor")
+	if !strings.Contains(doc, `"id":"connector-vscode"`) || !strings.Contains(doc, `"severity":"info"`) {
+		t.Fatalf("doctor vscode check failed: %s", doc)
+	}
+	// User-edited servers.wefto refuses disconnect with exit 4 and preserves edit.
+	edited := strings.Replace(mcpAfter, `"serve"`, `"custom"`, 1)
+	p.write(".vscode/mcp.json", edited)
+	p.run(4, "", "disconnect", "vscode")
+	if string(p.read(".vscode/mcp.json")) != edited {
+		t.Fatal("disconnect vscode overwrote user-edited entry")
+	}
+	p.write(".vscode/mcp.json", mcpAfter)
+	p.run(0, "", "disconnect", "vscode")
+	afterDisconnect := string(p.read(".vscode/mcp.json"))
+	if !strings.Contains(afterDisconnect, `"other"`) || strings.Contains(afterDisconnect, `"wefto"`) {
+		t.Fatalf("disconnect vscode did not remove only wefto:\n%s", afterDisconnect)
+	}
+	if _, err := os.Stat(filepath.Join(p.root, ".github", "copilot-instructions.md")); err != nil {
+		t.Fatalf("disconnect vscode should preserve .github/copilot-instructions.md: %v", err)
+	}
+
+	// Preserve pre-existing custom .github/copilot-instructions.md untouched.
+	customVS := connectorProject{t.TempDir(), t}
+	customVS.run(0, "", "init")
+	customCopilot := "# Custom Copilot Rules\nKeep me untouched.\n"
+	customVS.write(".github/copilot-instructions.md", customCopilot)
+	customVS.run(0, "", "connect", "vscode")
+	if string(customVS.read(".github/copilot-instructions.md")) != customCopilot {
+		t.Fatal("connect vscode overwrote existing custom .github/copilot-instructions.md")
+	}
+
+	// 2. Cursor: merges .cursor/mcp.json preserving other mcpServers, enables mcp,
+	//    creates .cursor/rules/wefto.mdc, passes doctor, refuses edited wefto entry, disconnects cleanly.
+	cur := connectorProject{t.TempDir(), t}
+	cur.run(0, "", "init")
+	cur.write(".cursor/mcp.json", `{"mcpServers":{"other":{"command":"echo"}}}`)
+	curOut := cur.run(0, "", "--json", "connect", "cursor")
+	if !strings.Contains(curOut, `"agent":"cursor"`) || !strings.Contains(curOut, `"mcp_enabled":true`) || !strings.Contains(curOut, `.cursor/rules/wefto.mdc`) {
+		t.Fatalf("connect cursor json: %s", curOut)
+	}
+	curAfter := string(cur.read(".cursor/mcp.json"))
+	for _, want := range []string{`"other"`, `"wefto"`, `"mcp"`, `"serve"`} {
+		if !strings.Contains(curAfter, want) {
+			t.Fatalf(".cursor/mcp.json missing %q:\n%s", want, curAfter)
+		}
+	}
+	if !strings.Contains(string(cur.read(".cursor/rules/wefto.mdc")), "AGENTS.md") {
+		t.Fatal("connect cursor did not create .cursor/rules/wefto.mdc pointer")
+	}
+	curDoc := cur.run(0, "", "--json", "doctor")
+	if !strings.Contains(curDoc, `"id":"connector-cursor"`) || !strings.Contains(curDoc, `"severity":"info"`) {
+		t.Fatalf("doctor cursor check failed: %s", curDoc)
+	}
+	editedCur := strings.Replace(curAfter, `"serve"`, `"custom"`, 1)
+	cur.write(".cursor/mcp.json", editedCur)
+	cur.run(4, "", "disconnect", "cursor")
+	if string(cur.read(".cursor/mcp.json")) != editedCur {
+		t.Fatal("disconnect cursor overwrote user-edited entry")
+	}
+	cur.write(".cursor/mcp.json", curAfter)
+	cur.run(0, "", "disconnect", "cursor")
+	curAfterDisconnect := string(cur.read(".cursor/mcp.json"))
+	if !strings.Contains(curAfterDisconnect, `"other"`) || strings.Contains(curAfterDisconnect, `"wefto"`) {
+		t.Fatalf("disconnect cursor did not remove only wefto:\n%s", curAfterDisconnect)
+	}
+
+	// Preserve pre-existing custom .cursor/rules/wefto.mdc untouched.
+	customCur := connectorProject{t.TempDir(), t}
+	customCur.run(0, "", "init")
+	customRule := "# Custom Cursor Rule\nKeep me untouched.\n"
+	customCur.write(".cursor/rules/wefto.mdc", customRule)
+	customCur.run(0, "", "connect", "cursor")
+	if string(customCur.read(".cursor/rules/wefto.mdc")) != customRule {
+		t.Fatal("connect cursor overwrote existing custom .cursor/rules/wefto.mdc")
+	}
+}
+
+func TestBareConnectDryRunAndBareDisconnect(t *testing.T) {
+	p := connectorProject{t.TempDir(), t}
+	p.run(0, "", "init")
+	p.write(".zed/settings.json", `{}`)
+	p.write(".vscode/mcp.json", `{}`)
+	p.write(".cursor/mcp.json", `{}`)
+	p.write(".codex/hooks.json", `{}`)
+
+	// 1. Bare `wefto connect --dry-run` previews detected tools without mutating disk.
+	dryOut := p.run(0, "", "--json", "connect", "--dry-run")
+	for _, want := range []string{`"mode":"auto"`, `"dry_run":true`, `"connected":[]`, `"zed"`, `"vscode"`, `"cursor"`, `"codex"`} {
+		if !strings.Contains(dryOut, want) {
+			t.Fatalf("connect --dry-run missing %q:\n%s", want, dryOut)
+		}
+	}
+	if string(p.read(".vscode/mcp.json")) != `{}` || string(p.read(".cursor/mcp.json")) != `{}` {
+		t.Fatal("connect --dry-run mutated workspace settings")
+	}
+	if _, err := os.Stat(filepath.Join(p.root, ".wefto", "connectors")); !os.IsNotExist(err) {
+		t.Fatal("connect --dry-run created .wefto/connectors")
+	}
+	if _, err := os.Stat(filepath.Join(p.root, ".github", "copilot-instructions.md")); !os.IsNotExist(err) {
+		t.Fatal("connect --dry-run created .github/copilot-instructions.md")
+	}
+
+	// Single-target dry-run also performs no writes.
+	singleDry := p.run(0, "", "--json", "connect", "--dry-run", "vscode")
+	if !strings.Contains(singleDry, `"agent":"vscode"`) || !strings.Contains(singleDry, `"dry_run":true`) || !strings.Contains(singleDry, `"installed":false`) {
+		t.Fatalf("connect --dry-run vscode mismatch: %s", singleDry)
+	}
+	if string(p.read(".vscode/mcp.json")) != `{}` {
+		t.Fatal("connect --dry-run vscode mutated .vscode/mcp.json")
+	}
+
+	// 2. Bare `wefto connect` auto-detects and connects all present tools.
+	connOut := p.run(0, "", "--json", "connect")
+	for _, want := range []string{`"mode":"auto"`, `"dry_run":false`, `"zed"`, `"vscode"`, `"cursor"`, `"codex"`} {
+		if !strings.Contains(connOut, want) {
+			t.Fatalf("bare connect missing %q:\n%s", want, connOut)
+		}
+	}
+	// Idempotent bare `wefto connect` rerun succeeds.
+	p.run(0, "", "--json", "connect")
+
+	// Doctor sees every connected tool healthy (severity: info).
+	doc := p.run(0, "", "--json", "doctor")
+	var docResp struct {
+		Data struct {
+			Findings []struct {
+				ID       string `json:"id"`
+				Severity string `json:"severity"`
+				Message  string `json:"message"`
+			} `json:"findings"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(doc), &docResp); err != nil {
+		t.Fatalf("parse doctor json: %v\n%s", err, doc)
+	}
+	seen := map[string]string{}
+	for _, f := range docResp.Data.Findings {
+		seen[f.ID] = f.Severity
+		if f.Severity == "error" {
+			t.Fatalf("doctor reported unexpected error: %+v", f)
+		}
+	}
+	for _, id := range []string{"connector-zed", "connector-vscode", "connector-cursor", "connector-codex"} {
+		if seen[id] != "info" {
+			t.Fatalf("doctor finding %s = %q, want info\n%s", id, seen[id], doc)
+		}
+	}
+
+	// 3. Bare `wefto disconnect` removes all registered connectors cleanly.
+	discOut := p.run(0, "", "--json", "disconnect")
+	for _, want := range []string{`"mode":"all"`, `"zed"`, `"vscode"`, `"cursor"`, `"codex"`} {
+		if !strings.Contains(discOut, want) {
+			t.Fatalf("bare disconnect missing %q:\n%s", want, discOut)
+		}
+	}
+	// Second bare `wefto disconnect` is an idempotent no-op.
+	discAgain := p.run(0, "", "disconnect")
+	if !strings.Contains(discAgain, "No connectors registered.") {
+		t.Fatalf("expected no-op disconnect message, got: %q", discAgain)
+	}
+
+	// 4. Zero-detected branch (deterministic override).
+	origDetect := detectAutoConnectorsFn
+	detectAutoConnectorsFn = func(string) []string { return nil }
+	t.Cleanup(func() { detectAutoConnectorsFn = origDetect })
+
+	emptyDry := p.run(0, "", "connect", "--dry-run")
+	if !strings.Contains(emptyDry, "Dry run: no Claude Code") || !strings.Contains(emptyDry, "AGENTS.md") {
+		t.Fatalf("empty dry-run text mismatch: %q", emptyDry)
+	}
+	emptyConn := p.run(0, "", "connect")
+	if !strings.Contains(emptyConn, "No Claude Code") || !strings.Contains(emptyConn, "AGENTS.md") {
+		t.Fatalf("empty connect text mismatch: %q", emptyConn)
+	}
+
+	// 5. Usage errors for invalid connect/disconnect flags and args.
+	p.run(2, "", "connect", "--dry-run", "--dry-run")
+	p.run(2, "", "connect", "--unknown")
+	p.run(2, "", "connect", "vscode", "cursor")
+	p.run(2, "", "disconnect", "auto")
+	p.run(2, "", "disconnect", "--dry-run")
+}
+
 func errorsAs(err error, target **exec.ExitError) bool {
 	if ee, ok := err.(*exec.ExitError); ok {
 		*target = ee

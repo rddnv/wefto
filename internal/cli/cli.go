@@ -14,8 +14,8 @@ const helpText = `Wefto — Different agents. One continuous thread.
 Usage:
   wefto [--workspace DIR] [--json] [--help | --version]
   wefto [--workspace DIR] [--json] init [--dry-run] [--compat TOOL]...
-  wefto [--workspace DIR] [--json] connect claude|codex|zed|generic|auto
-  wefto [--workspace DIR] [--json] disconnect claude|codex|zed|generic
+  wefto [--workspace DIR] [--json] connect [--dry-run] [claude|codex|zed|vscode|cursor|generic]
+  wefto [--workspace DIR] [--json] disconnect [claude|codex|zed|vscode|cursor|generic]
   wefto [--workspace DIR] [--json] compat sync --tool TOOL... [--dry-run]
   wefto [--workspace DIR] [--json] status
   wefto [--workspace DIR] [--json] task <start|advance|finish|block|unblock> [OPTIONS]

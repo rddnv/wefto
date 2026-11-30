@@ -23,10 +23,58 @@ var connectorPaths = map[string]string{
 	"claude":  ".claude/settings.local.json",
 	"codex":   ".codex/hooks.json",
 	"zed":     ".zed/settings.json",
+	"vscode":  ".vscode/mcp.json",
+	"cursor":  ".cursor/mcp.json",
 	"generic": "",
 }
-var supportedConnectors = []string{"claude", "codex", "zed", "generic"}
+var supportedConnectors = []string{"claude", "codex", "zed", "vscode", "cursor", "generic"}
 var hookToken = regexp.MustCompile(`^[a-f0-9]{32}$`)
+
+type mcpConnectorSpec struct {
+	RootKey string
+	Server  func(exe string) map[string]any
+	Summary string
+}
+
+var mcpConnectorSpecs = map[string]mcpConnectorSpec{
+	"zed": {
+		RootKey: "context_servers",
+		Server: func(exe string) map[string]any {
+			return map[string]any{
+				"command": exe,
+				"args":    []any{"mcp", "serve"},
+			}
+		},
+		Summary: "Installed in .zed/settings.json (MCP context server enabled for all Zed models).",
+	},
+	"vscode": {
+		RootKey: "servers",
+		Server: func(exe string) map[string]any {
+			return map[string]any{
+				"type":    "stdio",
+				"command": exe,
+				"args":    []any{"mcp", "serve"},
+			}
+		},
+		Summary: "Installed in .vscode/mcp.json (MCP server enabled for VS Code and Copilot).",
+	},
+	"cursor": {
+		RootKey: "mcpServers",
+		Server: func(exe string) map[string]any {
+			return map[string]any{
+				"command": exe,
+				"args":    []any{"mcp", "serve"},
+			}
+		},
+		Summary: "Installed in .cursor/mcp.json (MCP server enabled for Cursor).",
+	},
+}
+
+// ConnectorSettingsPath returns the workspace-relative host settings path for a
+// connector, or an empty string for standalone connectors such as generic.
+func ConnectorSettingsPath(agent string) string {
+	return connectorPaths[agent]
+}
 
 type registration struct {
 	Token      string `json:"token"`
@@ -76,13 +124,6 @@ func quoteHookCommand(exe, agent, token string) string {
 	return quoted + " hook " + agent + " " + token
 }
 
-func zedContextServer(exe string) map[string]any {
-	return map[string]any{
-		"command": exe,
-		"args":    []any{"mcp", "serve"},
-	}
-}
-
 func hostGroups(agent string, r registration) map[string]any {
 	matcher := "Edit|Write|MultiEdit|NotebookEdit"
 	if agent == "codex" {
@@ -125,8 +166,8 @@ func (w *Workspace) settings(agent string) (map[string]any, Stamp, error) {
 	return obj, s, nil
 }
 
-// ConfigureConnector merges only the registration's exact event groups or
-// context_servers entry (for zed), or manages a standalone token (for generic).
+// ConfigureConnector merges only the registration's exact event groups or MCP
+// server entry (for zed, vscode, cursor), or manages a standalone token (for generic).
 func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) error {
 	p, ok := connectorPaths[agent]
 	if !ok || !filepath.IsAbs(executable) {
@@ -167,8 +208,7 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 		r = registration{Token: hex.EncodeToString(nonce[:]), Executable: executable, Directory: directory}
 	}
 
-	switch agent {
-	case "generic":
+	if agent == "generic" {
 		if !enable {
 			return w.writeRegistration(agent, registration{}, rs)
 		}
@@ -176,24 +216,25 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 			return w.writeRegistration(agent, r, rs)
 		}
 		return nil
+	}
 
-	case "zed":
+	if spec, isMCP := mcpConnectorSpecs[agent]; isMCP {
 		obj, s, err := w.settings(agent)
 		if err != nil {
 			return err
 		}
 		servers := map[string]any{}
-		if v, exists := obj["context_servers"]; exists {
+		if v, exists := obj[spec.RootKey]; exists {
 			servers, ok = v.(map[string]any)
 			if !ok {
 				return ErrInvalid
 			}
 		}
-		expected := zedContextServer(r.Executable)
+		expected := spec.Server(r.Executable)
 		changed := false
 		if existing, exists := servers["wefto"]; exists {
 			if !reflect.DeepEqual(existing, expected) {
-				return fmt.Errorf("%w: zed context_servers.wefto entry was edited", ErrConflict)
+				return fmt.Errorf("%w: %s %s.wefto entry was edited", ErrConflict, agent, spec.RootKey)
 			}
 			if !enable {
 				delete(servers, "wefto")
@@ -205,9 +246,9 @@ func (w *Workspace) ConfigureConnector(agent, executable string, enable bool) er
 		}
 		if changed {
 			if len(servers) > 0 {
-				obj["context_servers"] = servers
+				obj[spec.RootKey] = servers
 			} else {
-				delete(obj, "context_servers")
+				delete(obj, spec.RootKey)
 			}
 			raw, err := json.MarshalIndent(obj, "", "  ")
 			if err != nil {
@@ -342,7 +383,10 @@ func (w *Workspace) enableConfigIntegrationLocked(id string, manifestStamp Stamp
 // ConnectorHookCommand returns the shell-quoted hook command for a registered
 // hook-based connector (claude, codex, or generic).
 func (w *Workspace) ConnectorHookCommand(agent string) (string, error) {
-	if _, ok := connectorPaths[agent]; !ok || agent == "zed" {
+	if _, ok := connectorPaths[agent]; !ok {
+		return "", ErrArgument
+	}
+	if _, isMCP := mcpConnectorSpecs[agent]; isMCP {
 		return "", ErrArgument
 	}
 	r, _, err := w.registration(agent)
@@ -393,6 +437,17 @@ func (w *Workspace) ConnectorRegistered(agent string) bool {
 	return err == nil && r.Token != ""
 }
 
+// RegisteredConnectors returns all currently registered connectors in deterministic order.
+func (w *Workspace) RegisteredConnectors() []string {
+	var out []string
+	for _, agent := range supportedConnectors {
+		if w.ConnectorRegistered(agent) {
+			out = append(out, agent)
+		}
+	}
+	return out
+}
+
 func (w *Workspace) connectorDiagnostics() []DoctorFinding {
 	var findings []DoctorFinding
 	var cfg Config
@@ -410,27 +465,28 @@ func (w *Workspace) connectorDiagnostics() []DoctorFinding {
 		}
 		msg := "Installed. Waiting for a trusted session to start."
 		severity := "info"
-		if agent == "zed" {
-			msg = "Installed in .zed/settings.json (MCP context server enabled for all Zed models)."
-		} else if r.Observed {
-			msg = "A session startup has delivered a handoff."
-		}
 		var configErr error
-		switch agent {
-		case "generic":
-		case "zed":
+		if spec, isMCP := mcpConnectorSpecs[agent]; isMCP {
+			msg = spec.Summary
 			obj, _, sErr := w.settings(agent)
 			configErr = sErr
 			if configErr == nil {
-				servers, _ := obj["context_servers"].(map[string]any)
-				if !reflect.DeepEqual(servers["wefto"], zedContextServer(r.Executable)) {
+				servers, _ := obj[spec.RootKey].(map[string]any)
+				if !reflect.DeepEqual(servers["wefto"], spec.Server(r.Executable)) {
 					configErr = ErrConflict
 				}
 			}
 			if configErr == nil && (!cfgLoaded || !slices.Contains(cfg.Integrations, "mcp")) {
 				configErr = ErrConflict
 			}
-		default:
+		} else if agent == "generic" {
+			if r.Observed {
+				msg = "A session startup has delivered a handoff."
+			}
+		} else {
+			if r.Observed {
+				msg = "A session startup has delivered a handoff."
+			}
 			obj, _, sErr := w.settings(agent)
 			configErr = sErr
 			hooks, _ := obj["hooks"].(map[string]any)

@@ -19,41 +19,73 @@ func parseConnector(o options, args []string) (options, string) {
 	if len(args) == 1 && args[0] == "--help" {
 		switch o.command {
 		case "connect":
-			o.helpText = "Usage: wefto [--workspace DIR] [--json] connect claude|codex|zed|generic|auto\n\nConfigure automatic handoffs or MCP continuity for supported IDEs/agents.\n"
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] connect [--dry-run] [claude|codex|zed|vscode|cursor|generic]\n\nAuto-detect and configure continuity for installed IDEs/agents, or target one explicitly.\n"
 		case "disconnect":
-			o.helpText = "Usage: wefto [--workspace DIR] [--json] disconnect claude|codex|zed|generic\n\nRemove Wefto connector entries while preserving unrelated host settings.\n"
+			o.helpText = "Usage: wefto [--workspace DIR] [--json] disconnect [claude|codex|zed|vscode|cursor|generic]\n\nDisconnect all registered Wefto connectors, or remove one explicitly while preserving unrelated host settings.\n"
 		default:
 			o.helpText = "Usage: wefto hook claude|codex|generic <token>\n"
 		}
 		return o, ""
 	}
-	n := 1
-	if o.command == "hook" {
-		n = 2
-	}
-	if len(args) != n {
-		return o, "Expected a supported connector (claude, codex, zed, generic, or auto)."
-	}
-	target := args[0]
 	switch o.command {
 	case "connect":
-		if target != "claude" && target != "codex" && target != "zed" && target != "generic" && target != "auto" {
-			return o, "Expected a supported connector (claude, codex, zed, generic, or auto)."
+		var targets []string
+		for _, arg := range args {
+			if arg == "--dry-run" {
+				if o.dryRun {
+					return o, "An option was repeated."
+				}
+				o.dryRun = true
+				continue
+			}
+			if strings.HasPrefix(arg, "--") {
+				return o, "Unknown option, command, or extra operand."
+			}
+			targets = append(targets, arg)
+		}
+		if len(targets) == 0 {
+			o.agent = "auto"
+			return o, ""
+		}
+		if len(targets) > 1 {
+			return o, "Expected at most one connector (claude, codex, zed, vscode, cursor, generic, or auto)."
+		}
+		target := targets[0]
+		switch target {
+		case "claude", "codex", "zed", "vscode", "cursor", "generic", "auto":
+			o.agent = target
+			return o, ""
+		default:
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, generic, or auto)."
 		}
 	case "disconnect":
-		if target != "claude" && target != "codex" && target != "zed" && target != "generic" {
-			return o, "Expected a supported connector (claude, codex, zed, or generic)."
+		if len(args) == 0 {
+			o.agent = "all"
+			return o, ""
 		}
-	case "hook":
+		if len(args) != 1 {
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, or generic)."
+		}
+		target := args[0]
+		switch target {
+		case "claude", "codex", "zed", "vscode", "cursor", "generic":
+			o.agent = target
+			return o, ""
+		default:
+			return o, "Expected a supported connector (claude, codex, zed, vscode, cursor, or generic)."
+		}
+	default:
+		if len(args) != 2 {
+			return o, "Expected a supported hook connector (claude, codex, or generic) and token."
+		}
+		target := args[0]
 		if target != "claude" && target != "codex" && target != "generic" {
 			return o, "Expected a supported hook connector (claude, codex, or generic)."
 		}
-	}
-	o.agent = target
-	if n == 2 {
+		o.agent = target
 		o.token = args[1]
+		return o, ""
 	}
-	return o, ""
 }
 
 func resolveConnectorExecutable() (string, error) {
@@ -72,10 +104,30 @@ func resolveConnectorExecutable() (string, error) {
 	return exe, nil
 }
 
+func connectorCompatTool(agent string) (tool, path string, ok bool) {
+	switch agent {
+	case "vscode":
+		return "copilot", ".github/copilot-instructions.md", true
+	case "cursor":
+		return "cursor", ".cursor/rules/wefto.mdc", true
+	default:
+		return "", "", false
+	}
+}
+
+var detectAutoConnectorsFn = detectAutoConnectors
+
 func detectAutoConnectors(root string) []string {
 	var detected []string
 	exists := func(rel string) bool {
 		_, err := os.Stat(filepath.Join(root, rel))
+		return err == nil
+	}
+	macApp := func(name string) bool {
+		if runtime.GOOS != "darwin" {
+			return false
+		}
+		_, err := os.Stat(filepath.Join("/Applications", name))
 		return err == nil
 	}
 	if _, err := exec.LookPath("claude"); err == nil || exists(".claude") {
@@ -84,20 +136,62 @@ func detectAutoConnectors(root string) []string {
 	if _, err := exec.LookPath("codex"); err == nil || exists(".codex") {
 		detected = append(detected, "codex")
 	}
-	hasZed := exists(".zed")
-	if !hasZed {
-		if _, err := exec.LookPath("zed"); err == nil {
-			hasZed = true
-		} else if runtime.GOOS == "darwin" {
-			if _, err := os.Stat("/Applications/Zed.app"); err == nil {
-				hasZed = true
-			}
-		}
-	}
-	if hasZed {
+	if exists(".zed") || func() bool { _, err := exec.LookPath("zed"); return err == nil }() || macApp("Zed.app") {
 		detected = append(detected, "zed")
 	}
+	if exists(".vscode") || func() bool { _, err := exec.LookPath("code"); return err == nil }() || macApp("Visual Studio Code.app") {
+		detected = append(detected, "vscode")
+	}
+	if exists(".cursor") || func() bool { _, err := exec.LookPath("cursor"); return err == nil }() || macApp("Cursor.app") {
+		detected = append(detected, "cursor")
+	}
 	return detected
+}
+
+func connectorPlanEntry(agent string) map[string]any {
+	entry := map[string]any{
+		"agent":         agent,
+		"settings_path": workspace.ConnectorSettingsPath(agent),
+	}
+	if _, compatPath, ok := connectorCompatTool(agent); ok {
+		entry["compat_path"] = compatPath
+	}
+	return entry
+}
+
+func connectorPlanSummary(agent string) string {
+	var parts []string
+	if p := workspace.ConnectorSettingsPath(agent); p != "" {
+		parts = append(parts, p)
+	}
+	if _, compatPath, ok := connectorCompatTool(agent); ok {
+		parts = append(parts, compatPath)
+	}
+	if len(parts) == 0 {
+		return agent
+	}
+	return fmt.Sprintf("%s (%s)", agent, strings.Join(parts, ", "))
+}
+
+func connectOne(w *workspace.Workspace, agent, exe string) (workspace.CompatResult, error) {
+	var compatRes workspace.CompatResult
+	compatTool, _, hasCompat := connectorCompatTool(agent)
+	if hasCompat {
+		if _, err := w.PreviewCompat([]string{compatTool}); err != nil {
+			return compatRes, err
+		}
+	}
+	if err := w.ConfigureConnector(agent, exe, true); err != nil {
+		return compatRes, err
+	}
+	if hasCompat {
+		var err error
+		compatRes, err = w.SyncCompat([]string{compatTool}, false)
+		if err != nil {
+			return compatRes, err
+		}
+	}
+	return compatRes, nil
 }
 
 func runConnection(o options) (map[string]any, string, *failure, int) {
@@ -112,8 +206,69 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 		return nil, "", &failure{"operational_error", "Cannot resolve Wefto executable."}, 1
 	}
 
+	if o.command == "disconnect" && o.agent == "all" {
+		registered := w.RegisteredConnectors()
+		disconnected := []string{}
+		conflicts := []string{}
+		var out strings.Builder
+		if len(registered) == 0 {
+			out.WriteString("No connectors registered.\n")
+			return map[string]any{
+				"mode":         "all",
+				"disconnected": disconnected,
+				"conflicts":    conflicts,
+			}, out.String(), nil, 0
+		}
+		for _, agent := range registered {
+			if err := w.ConfigureConnector(agent, exe, false); err != nil {
+				conflicts = append(conflicts, agent)
+				fmt.Fprintf(&out, "Conflict disconnecting %s: %v\n", agent, err)
+				continue
+			}
+			disconnected = append(disconnected, agent)
+			fmt.Fprintf(&out, "Disconnected %s.\n", agent)
+		}
+		data := map[string]any{
+			"mode":         "all",
+			"disconnected": disconnected,
+			"conflicts":    conflicts,
+		}
+		if len(conflicts) > 0 {
+			return data, out.String(), &failure{"conflict", "One or more connectors could not be disconnected cleanly."}, 4
+		}
+		return data, out.String(), nil, 0
+	}
+
 	if o.command == "connect" && o.agent == "auto" {
-		detected := detectAutoConnectors(w.Path())
+		detected := detectAutoConnectorsFn(w.Path())
+		if detected == nil {
+			detected = []string{}
+		}
+		note := "AGENTS.md already covers Antigravity and all file-reading agents; use wefto connect generic for any custom shell-hook agent."
+		if o.dryRun {
+			planned := make([]map[string]any, 0, len(detected))
+			summaries := make([]string, 0, len(detected))
+			for _, agent := range detected {
+				planned = append(planned, connectorPlanEntry(agent))
+				summaries = append(summaries, connectorPlanSummary(agent))
+			}
+			var out strings.Builder
+			if len(summaries) == 0 {
+				fmt.Fprintln(&out, "Dry run: no Claude Code, Codex, Zed, VS Code, or Cursor installation detected.")
+			} else {
+				fmt.Fprintf(&out, "Dry run: would connect %s.\n", strings.Join(summaries, "; "))
+			}
+			fmt.Fprintln(&out, note)
+			return map[string]any{
+				"mode":      "auto",
+				"dry_run":   true,
+				"detected":  detected,
+				"connected": []string{},
+				"conflicts": []string{},
+				"planned":   planned,
+				"note":      note,
+			}, out.String(), nil, 0
+		}
 		connected := []string{}
 		conflicts := []string{}
 		var out strings.Builder
@@ -123,7 +278,7 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 				fmt.Fprintf(&out, "Skipped %s: installation path contains Windows shell expansion characters.\n", agent)
 				continue
 			}
-			if err := w.ConfigureConnector(agent, exe, true); err != nil {
+			if _, err := connectOne(w, agent, exe); err != nil {
 				conflicts = append(conflicts, agent)
 				fmt.Fprintf(&out, "Conflict connecting %s: %v\n", agent, err)
 				continue
@@ -131,13 +286,13 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			connected = append(connected, agent)
 			fmt.Fprintf(&out, "Connected %s.\n", agent)
 		}
-		note := "AGENTS.md already covers Antigravity and all file-reading agents; use wefto connect generic for any custom shell-hook agent."
 		if len(connected) == 0 && len(conflicts) == 0 {
-			fmt.Fprintln(&out, "No Claude Code, Codex, or Zed installation detected.")
+			fmt.Fprintln(&out, "No Claude Code, Codex, Zed, VS Code, or Cursor installation detected.")
 		}
 		fmt.Fprintln(&out, note)
 		data := map[string]any{
 			"mode":      "auto",
+			"dry_run":   false,
 			"detected":  detected,
 			"connected": connected,
 			"conflicts": conflicts,
@@ -154,7 +309,21 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 		return nil, "", &failure{"operational_error", "Use an installation path without shell expansion characters."}, 1
 	}
 	enable := o.command == "connect"
-	if err = w.ConfigureConnector(o.agent, exe, enable); err != nil {
+	if enable && o.dryRun {
+		data := connectorPlanEntry(o.agent)
+		data["installed"] = false
+		data["dry_run"] = true
+		msg := fmt.Sprintf("Dry run: would connect %s.\n", connectorPlanSummary(o.agent))
+		return data, msg, nil, 0
+	}
+
+	var compatRes workspace.CompatResult
+	if enable {
+		compatRes, err = connectOne(w, o.agent, exe)
+	} else {
+		err = w.ConfigureConnector(o.agent, exe, false)
+	}
+	if err != nil {
 		f, n := workspaceFailure(err)
 		return nil, "", f, n
 	}
@@ -167,6 +336,18 @@ func runConnection(o options) (map[string]any, string, *failure, int) {
 			data["settings_path"] = ".zed/settings.json"
 			data["mcp_enabled"] = true
 			msg = "Installed zed MCP context server in .zed/settings.json and enabled mcp in .wefto/config.yaml. All models in Zed can now use wefto_status, wefto_resume, wefto_context_export, and wefto_skills_list. Run wefto doctor to check.\n"
+		case "vscode":
+			data["settings_path"] = ".vscode/mcp.json"
+			data["mcp_enabled"] = true
+			data["compat_created"] = compatRes.Created
+			data["compat_preserved"] = compatRes.Preserved
+			msg = "Installed vscode MCP server in .vscode/mcp.json, enabled mcp in .wefto/config.yaml, and synced .github/copilot-instructions.md. Run wefto doctor to check.\n"
+		case "cursor":
+			data["settings_path"] = ".cursor/mcp.json"
+			data["mcp_enabled"] = true
+			data["compat_created"] = compatRes.Created
+			data["compat_preserved"] = compatRes.Preserved
+			msg = "Installed cursor MCP server in .cursor/mcp.json, enabled mcp in .wefto/config.yaml, and synced .cursor/rules/wefto.mdc. Run wefto doctor to check.\n"
 		case "generic":
 			cmd, _ := w.ConnectorHookCommand("generic")
 			data["hook_command"] = cmd
@@ -201,7 +382,7 @@ func promptConnect(o options, in io.Reader, out io.Writer) {
 	}
 	defer w.Close()
 	var agents []string
-	for _, a := range detectAutoConnectors(w.Path()) {
+	for _, a := range detectAutoConnectorsFn(w.Path()) {
 		if !w.ConnectorRegistered(a) {
 			agents = append(agents, a)
 		}

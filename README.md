@@ -8,13 +8,20 @@ Wefto is a local-first development harness for carrying project knowledge and ve
 Build Wefto (`github.com/rddnv/wefto`) with Go 1.24.3 or newer using `go build -o wefto ./cmd/wefto` (`wefto.exe` on Windows). Preview adoption of an existing directory:
 
 ```sh
-wefto --workspace /path/to/project init --dry-run
-wefto --workspace /path/to/project init
+wefto init
+wefto connect
 ```
 
-Initialization preserves existing project instructions and README files, creates the six-file baseline (add `--compat claude|copilot|cursor` or run `wefto compat sync` for opt-in tool pointers), and reports likely stack components. Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category.
+Preview initialization or auto-detection without writing files using `--dry-run`:
 
-Core workflow commands include `connect claude|codex|zed|generic|auto`, `disconnect claude|codex|zed|generic`, `status`, `task <start|advance|block|unblock|finish>`, `checkpoint`, `resume`, `context export`, `verify [--check ID]... [--skip ID]... [--allow-run]`, `doctor`, `policy evaluate`, `review <record|list>`, `memory <add|consolidate>`, `skill <list|activate>`, `update [--apply]`, `eval aggregate`, `release <build|verify>`, `adapter <list|specs>`, optional `mcp serve` / `acp serve`, and optional `parallel <assign|list|reconcile|cancel>`. See the complete [CLI contract](docs/contracts/cli.md#operations).
+```sh
+wefto --workspace /path/to/project init --dry-run
+wefto --workspace /path/to/project connect --dry-run
+```
+
+Initialization preserves existing project instructions and README files, creates the six-file baseline (`AGENTS.md` already covers Antigravity and other file-reading agents), and reports likely stack components. Bare `wefto connect` automatically detects installed or workspace-configured tools (`claude`, `codex`, `zed`, `vscode`, `cursor`) and configures their native hooks or MCP servers without overwriting unrelated settings or custom instruction files (optional targeting: `wefto connect <target>`, `wefto connect generic`, or `wefto disconnect`). Omit `--workspace` to use the current directory. Use `wefto --json init --dry-run` for a machine-readable preview. Edit `stack_overrides` in the initialized project's config to replace detected values by category.
+
+Core workflow commands include `connect [--dry-run] [claude|codex|zed|vscode|cursor|generic]`, `disconnect [claude|codex|zed|vscode|cursor|generic]`, `status`, `task <start|advance|block|unblock|finish>`, `checkpoint`, `resume`, `context export`, `verify [--check ID]... [--skip ID]... [--allow-run]`, `doctor`, `policy evaluate`, `review <record|list>`, `memory <add|consolidate>`, `skill <list|activate>`, `update [--apply]`, `eval aggregate`, `release <build|verify>`, `adapter <list|specs>`, optional `mcp serve` / `acp serve`, and optional `parallel <assign|list|reconcile|cancel>`. See the complete [CLI contract](docs/contracts/cli.md#operations).
 
 Begin Wefto development at [AGENTS.md](AGENTS.md).
 
